@@ -43,6 +43,17 @@ describe("robots", () => {
     }
   });
 
+  it("the handoff routes are noindex with their own title", () => {
+    // robots.txt doesn't reach Google's AdSense crawler, which ignores rules
+    // for `*`. These pages server-render only a spinner, and without their own
+    // metadata they went out as `index, follow` copies of the home page title.
+    for (const route of ["onboarding", "welcome", "continue"]) {
+      const layout = read(`src/app/(app)/${route}/layout.tsx`);
+      expect(layout, `/${route} is indexable`).toMatch(/robots:\s*\{\s*index:\s*false/);
+      expect(layout, `/${route} has no title of its own`).toMatch(/title:\s*"/);
+    }
+  });
+
   it("never disallows a marketing route — those exist to be found", () => {
     for (const route of ["/", "/pricing", "/guides", "/privacy", "/terms"]) {
       expect(disallow).not.toContain(route);
