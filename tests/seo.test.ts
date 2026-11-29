@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { GUIDES } from "@/app/guides/guides";
+import { GUIDES, RELATED_GUIDES } from "@/app/guides/guides";
 import { QUESTION_PAGES, questionsFor } from "@/lib/content/question-pages";
 import { SIGN_PAGES } from "@/lib/content/sign-pages";
 import {
@@ -253,6 +253,22 @@ describe("guide catalogue", () => {
     for (const guide of GUIDES) {
       expect(entries.get(`/guides/${guide.slug}`)?.lastModified).toBe(guide.updated);
     }
+  });
+
+  it("each guide's Keep reading block names three other, distinct guides", () => {
+    // The type checks the slugs exist; it can't stop a guide recommending
+    // itself or the same guide twice.
+    for (const guide of GUIDES) {
+      const related = RELATED_GUIDES[guide.slug];
+      expect(related, `${guide.slug} recommends itself`).not.toContain(guide.slug);
+      expect(new Set(related).size, `${guide.slug} repeats a related guide`).toBe(3);
+    }
+  });
+
+  it("the guide layout lists only the related guides, not the whole catalogue", () => {
+    // Listing every guide put ~800 identical words under each one.
+    const layout = read("src/components/landing/legal-page.tsx");
+    expect(layout).toContain("RELATED_GUIDES[");
   });
 });
 
