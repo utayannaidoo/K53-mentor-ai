@@ -13,28 +13,28 @@ export const GUIDES = [
     title: "How the K53 learner's licence test works",
     description:
       "What's actually in the test, how long you get, what to bring, and how the booking process works.",
-    updated: "2026-08-01",
+    updated: "2026-11-29",
   },
   {
     slug: "k53-pass-mark-and-test-format",
     title: "K53 pass marks & test format, explained",
     description:
       "64 questions, three sections, and a pass mark in EACH section — the structure most people only discover on test day.",
-    updated: "2026-08-01",
+    updated: "2026-11-29",
   },
   {
     slug: "which-licence-code-8-10-14",
     title: "Code 8 vs Code 10 vs Code 14: which licence do you need?",
     description:
       "What each South African licence code covers, the age requirements, and how motorcycles (A1/A) fit in.",
-    updated: "2026-08-01",
+    updated: "2026-11-29",
   },
   {
     slug: "aarto-demerit-points",
     title: "AARTO demerit points: rollout status and what learners should know",
     description:
-      "Why AARTO rollout dates can change, where to check the official status, and why it matters once you are licensed.",
-    updated: "2026-09-05",
+      "Where the AARTO rollout stands, why demerit points aren't recorded yet, and how the points system is designed to work once they are.",
+    updated: "2026-11-29",
   },
   {
     slug: "k53-mock-test",
@@ -172,3 +172,80 @@ export const GUIDES = [
 ] as const;
 
 export type GuideSlug = (typeof GUIDES)[number]["slug"];
+
+/**
+ * The three guides each guide's "Keep reading" block points to: the next
+ * question a reader of that guide is most likely to have.
+ *
+ * Hand-picked and capped at three on purpose. The block used to list every
+ * other guide with its description, about 800 identical words at the foot of
+ * every guide, which made each one look half-duplicated next to the others
+ * (AdSense rejected the site for "low-value content" three times). The
+ * /guides index is where the full list belongs. The Record type makes a new
+ * guide fail to compile until it has its own three.
+ */
+export const RELATED_GUIDES: Record<GuideSlug, readonly [GuideSlug, GuideSlug, GuideSlug]> = {
+  "how-the-k53-learners-test-works": [
+    "k53-pass-mark-and-test-format",
+    "book-your-learners-licence",
+    "learners-licence-eye-test",
+  ],
+  "k53-pass-mark-and-test-format": ["k53-mock-test", "how-the-k53-learners-test-works", "failed-learners-test"],
+  "which-licence-code-8-10-14": [
+    "code-10-code-14-learners-licence",
+    "motorcycle-learners-licence",
+    "code-eb-trailer-licence",
+  ],
+  "aarto-demerit-points": ["k53-rules-of-the-road", "what-to-do-after-a-car-accident", "learner-driver-freeway-rules"],
+  "k53-mock-test": ["k53-pass-mark-and-test-format", "failed-learners-test", "k53-road-signs-explained"],
+  "k53-road-signs-explained": ["k53-road-markings", "k53-pass-mark-and-test-format", "four-way-stop-right-of-way"],
+  "book-your-learners-licence": [
+    "how-the-k53-learners-test-works",
+    "learners-licence-eye-test",
+    "which-licence-code-8-10-14",
+  ],
+  "k53-road-markings": ["k53-road-signs-explained", "k53-rules-of-the-road", "four-way-stop-right-of-way"],
+  "failed-learners-test": ["k53-pass-mark-and-test-format", "k53-mock-test", "book-your-learners-licence"],
+  "k53-rules-of-the-road": ["four-way-stop-right-of-way", "learner-driver-freeway-rules", "aarto-demerit-points"],
+  "four-way-stop-right-of-way": ["k53-rules-of-the-road", "k53-road-markings", "k53-road-signs-explained"],
+  "k53-vehicle-controls": ["k53-pass-mark-and-test-format", "k53-pre-trip-inspection", "k53-driving-test"],
+  "k53-driving-test": ["k53-parallel-parking-alley-docking", "k53-pre-trip-inspection", "k53-vehicle-controls"],
+  "k53-parallel-parking-alley-docking": [
+    "k53-driving-test",
+    "k53-pre-trip-inspection",
+    "code-10-code-14-driving-test",
+  ],
+  "k53-pre-trip-inspection": ["k53-driving-test", "k53-parallel-parking-alley-docking", "k53-vehicle-controls"],
+  "motorcycle-learners-licence": [
+    "which-licence-code-8-10-14",
+    "how-the-k53-learners-test-works",
+    "learner-driver-freeway-rules",
+  ],
+  "code-10-code-14-learners-licence": [
+    "code-10-code-14-driving-test",
+    "prdp-professional-driving-permit",
+    "which-licence-code-8-10-14",
+  ],
+  "code-10-code-14-driving-test": [
+    "code-10-code-14-learners-licence",
+    "prdp-professional-driving-permit",
+    "k53-driving-test",
+  ],
+  "prdp-professional-driving-permit": [
+    "code-10-code-14-driving-test",
+    "which-licence-code-8-10-14",
+    "code-eb-trailer-licence",
+  ],
+  "code-eb-trailer-licence": [
+    "which-licence-code-8-10-14",
+    "prdp-professional-driving-permit",
+    "code-10-code-14-driving-test",
+  ],
+  "learners-licence-eye-test": [
+    "book-your-learners-licence",
+    "how-the-k53-learners-test-works",
+    "which-licence-code-8-10-14",
+  ],
+  "learner-driver-freeway-rules": ["k53-rules-of-the-road", "what-to-do-after-a-car-accident", "k53-road-signs-explained"],
+  "what-to-do-after-a-car-accident": ["k53-rules-of-the-road", "aarto-demerit-points", "learner-driver-freeway-rules"],
+};

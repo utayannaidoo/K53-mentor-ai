@@ -20,6 +20,66 @@ regulations first, then government service pages, then the Motus manual and rese
   Interviews with 15 managers and 15 examiners at 15 Gauteng DLTCs, August–October 2021.
 - **[MOTUS]** *Official Motus Learner's and Driver's Manual*, 11th ed. (see `motus-manual-11ed.md`).
 
+## Applying for and sitting the learner's test
+
+Added 29 November 2026 for the guides `how-the-k53-learners-test-works`,
+`k53-pass-mark-and-test-format` and `which-licence-code-8-10-14`. Sources read that day:
+
+- **[REG 103]** reg 103, manner of application for a learner's licence,
+  <https://source.acts.co.za/national-road-traffic-act-1996/r225_103__manner_of_applicatio.php>
+- **[REG 104]** reg 104, manner and contents of the learner's test,
+  <https://source.acts.co.za/national-road-traffic-act-1996/r225_104__manner_and_contents_.php>
+  (104(3) as substituted by R.589 of 2009)
+- **[REG 105]** reg 105, issue of a learner's licence,
+  <https://source.acts.co.za/national-road-traffic-act-1996/r225_105__issue_of_learners_li.php>
+- **[GOV-DL]** gov.za, *Apply for a driving licence*,
+  <https://www.gov.za/services/driving-licence/apply-driving-licence>
+- **[NATIS]** the RTMC online booking portal, <https://online.natis.gov.za/>, named on [GOV-LL].
+
+What the regulation says:
+- The examiner must be satisfied the applicant knows and understands **the rules of the road**,
+  **the road traffic signs**, and **the controls of a motor vehicle of the class applied for**
+  [REG 104(2)(a)]. So the controls questions differ by learner's code.
+- The test is done on the paper **"Theory Test for Learner's Licence" (form TLL)** or an approved
+  **Learner's Licence Electronic Test** [REG 104(3)].
+- An **oral** test is allowed only for an applicant who is **illiterate**, and only with the
+  **MEC's permission** [REG 104(4)].
+- **Not in the regulation**: the number of questions, the time allowed and the pass marks.
+  Regs 99–105 and gov.za are silent on them. The format below is the one in use and the one the
+  app's mock exam mirrors (`EXAM_FORMAT` in `src/lib/constants.ts`); its sources are third-party
+  ([k53-test.co.za](https://www.k53-test.co.za/writing-the-learners-licence-test),
+  [nasi-ispani.co.za](https://www.nasi-ispani.co.za/the-k53-learners-test-basics-to-help-you-pass/),
+  roadmap §sources). Guides must say the regulation doesn't print these numbers.
+  - **64 questions, 60 minutes**: vehicle controls 8 (pass 6), road signs, signals and markings
+    28 (pass 23), rules of the road 28 (pass 22). Failing any one section fails the test.
+  - Derived: the three pass marks add to **51 of 64** (about 80%); 60 minutes over 64 questions
+    is about **56 seconds a question**.
+- Application at a **driving licence testing centre** on **form LL1** [REG 103(1)], with:
+  **two identical photographs**, 40 mm × 30 mm, recent, head and shoulders, no headgear unless
+  worn for religion [REG 103(1)(a)]; acceptable **identification** [(b)]; a **form MC** medical
+  certificate only if aged **65 or older** [(c)]; and the **fee set by the province's MEC**
+  [(d)]. gov.za asks for **black-and-white** photos and says to confirm the count with the
+  centre [GOV-LL].
+- gov.za also asks for **proof of residential address** such as a utility bill; if it isn't in
+  your name, the account holder's **affidavit** with the bill attached; informal-settlement
+  residents bring a **ward councillor's letter with an official date stamp** [GOV-LL]. The
+  regulation doesn't list proof of address.
+- **Booking**: at the nearest DLTC; gov.za says **Gauteng** residents should book **online** at
+  online.natis.gov.za [GOV-LL; NATIS]. On test day bring the **booking receipt** and your ID
+  [GOV-LL]. No fee amount is published nationally: "contact your local licensing office".
+- If you miss the test date for reasons beyond your control, you pay the fee again for a new
+  date, and must explain why on **form ATD** [REG 103(2)].
+- **Issue**: gov.za says the licence is issued **the same day** if you pass and pay the issue fee
+  [GOV-LL]; the regulation allows up to **2 working days**, on **form LL2** [REG 105(1)].
+- Nothing in regs 99–105 or on gov.za sets a waiting period before rewriting after a fail.
+- **Ages** [GOV-LL]: learner's Code 1 from **16** for a motorcycle up to **125 cm³**, **18** above
+  that; Code 2 from **17**; Code 3 from **18**. Driving licence [GOV-DL]: A1 **17**; A, B, EB, C1,
+  EC1 and EC **18**; C isn't listed (the Act's floor is 18, `heavy-licensing.md`).
+- **Learner's codes** [REG 99(1)]: Code 1 motorcycle, tricycle or quadricycle; Code 2 vehicles
+  up to 3 500 kg tare, and buses, minibuses and goods vehicles up to 3 500 kg GVM, combinations
+  whose drawing vehicle is up to 3 500 kg, and tractors; Code 3 any motor vehicle or combination
+  other than a motorcycle, tricycle or quadricycle.
+
 ## Learner's licence conditions
 
 - A learner's licence holder must drive under the **direct personal supervision** of a person

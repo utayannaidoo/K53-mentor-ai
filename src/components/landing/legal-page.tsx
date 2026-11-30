@@ -4,7 +4,7 @@ import { MarketingNav } from "@/components/landing/marketing-nav";
 import { Footer } from "@/components/landing/footer";
 import { FOUNDER_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/constants";
 import { AUTHOR, JsonLd, PUBLISHER, breadcrumbSchema } from "@/lib/seo";
-import { GUIDES } from "@/app/guides/guides";
+import { GUIDES, RELATED_GUIDES } from "@/app/guides/guides";
 import { GuideQuiz } from "@/components/guides/guide-quiz";
 import { PublicAdSlot } from "@/components/ads/public-ad-slot";
 import type { CategoryId } from "@/types";
@@ -110,11 +110,11 @@ export function LegalPage({
       ]
     : [];
 
-  // Every guide links out to its siblings: a reader who landed on one answer
-  // gets signposted to the next question they were going to search anyway, and
-  // the crawl paths between guides stop depending on everyone finding /guides.
-  const siblings = articleSlug
-    ? GUIDES.filter((g) => g.slug !== articleSlug)
+  // Every guide links to three related guides: a reader who landed on one
+  // answer gets signposted to the next question they were going to search
+  // anyway. Three, not all of them; see RELATED_GUIDES for why.
+  const siblings = guide
+    ? RELATED_GUIDES[guide.slug].map((slug) => GUIDES.find((g) => g.slug === slug)!)
     : [];
 
   /** ISO → "1 August 2026". Manual so the output never shifts with the

@@ -12,6 +12,28 @@ Primary sources: [AARTO Act status](https://www.gov.za/documents/administrative-
 - Rehabilitation programme: −4 points, usable once per 12 months.
 - Two suspensions then exceeding again → licence cancellation (verify exact clause before publishing).
 
+## Re-verified 29 November 2026 (for the guide rewrite)
+- No AARTO notice dated after 2 September 2026 found on gov.za. The Act page still reads
+  "Commencement announced on 1 August 2025, withdrawn on 28 November 2025". Phase 2 live since
+  **1 July 2026** in **62 municipalities**; phase 3 in the remaining **151** in **2027**; phase 4,
+  the demerit system, **after** phase 3, with **no date** [gov.za speech, 2 Sep 2026].
+- The Act page lists the **AARTO Amendment Act 4 of 2019** as "to be proclaimed". The driver
+  **rehabilitation programme** comes from that amendment, so it is **not in force**. Don't
+  publish the "−4 points" figure above as current.
+- **Thresholds conflict between non-government explainers**: aboutaarto.co.za gives **6** for a
+  learner and **15** for a full licence; aarto.co.za gives a single "current prescribed threshold"
+  of **15**. Both say **3 months' suspension per point over** and that a licence can be
+  **suspended twice**, with a third breach meaning **cancellation**. aboutaarto adds 1 point off
+  per 3 months. Guides present the thresholds as **set in the AARTO regulations and not yet
+  applied**, give 15 for a driving licence and say explainers give 6 for a learner's licence.
+- After cancellation you **start again with a learner's licence** once the ban ends
+  [aarto.co.za]. **Driving while suspended** is a criminal offence [aarto.co.za].
+- Points are also added if you **apply to pay in instalments** [aarto.co.za]. An early-payment
+  **discount** exists [gov.za speech]; no percentage on any page read.
+- Per-offence point values: aboutaarto's table (undated, likely pre-2025) gives e.g. "Driver not
+  licensed" **4** points, which contradicts the 6 above. **Publish no per-offence point values**
+  until Schedule 3 itself is read.
+
 ## Example point values (illustrative — re-verify against the published AARTO schedule)
 - Failing to stop at a stop street / stop line: **2 points** (plus fine).
 - Driving without a valid licence: **6 points** (plus fine).
