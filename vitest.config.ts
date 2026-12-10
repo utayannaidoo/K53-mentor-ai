@@ -15,6 +15,10 @@ export default defineConfig({
     pool: "forks",
     include: ["tests/**/*.test.ts"],
   },
+  // Next compiles JSX itself, so tsconfig says "jsx": "preserve" and Vite would
+  // pass JSX through untouched. A test that renders a component (e.g.
+  // native-shell-ads) needs it compiled.
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: {
     alias: {
       // "server-only" throws outside a React Server environment — stub it.

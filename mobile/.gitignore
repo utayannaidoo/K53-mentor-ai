@@ -1,0 +1,3 @@
+node_modules/
+# Written by capacitor.config.js on every cap command.
+www/app-config.js

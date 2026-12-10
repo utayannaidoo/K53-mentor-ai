@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ACCOUNT_DAILY_LIMIT, clientIp, limitCheckout, limitUserDaily } from "@/lib/ai/rate-limit";
 import { fetchCustomer, manageSubscriptionLink } from "@/lib/paystack/client";
 import { isSchoolPlanCode } from "@/lib/billing/school-billing";
+import { refuseInStoreApp } from "@/lib/native/shell";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,11 @@ export async function POST(req: Request) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
+
+  // Paystack's card form is a payment mechanism the stores don't allow inside
+  // an app. The billing page hides the button in the app; this backs it up.
+  const storeApp = refuseInStoreApp(req);
+  if (storeApp) return storeApp;
 
   if (!isPaystackConfigured || !isSupabaseConfigured) {
     return Response.json({ error: "Billing not configured", demo: true }, { status: 501 });

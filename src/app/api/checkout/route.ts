@@ -13,6 +13,7 @@ import { initializeTransaction } from "@/lib/paystack/client";
 import { callbackOrigin } from "@/lib/billing/callback-origin";
 import { SITE_DOMAIN } from "@/lib/constants";
 import { reportCheckoutFailure } from "@/lib/ops/checkout-alert";
+import { refuseInStoreApp } from "@/lib/native/shell";
 
 export const runtime = "nodejs";
 
@@ -78,6 +79,12 @@ export async function POST(req: Request) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
+
+  // Never open Paystack inside the Android/iOS app: the stores require their
+  // own billing for a subscription sold in an app. Policy, not security — the
+  // tag is client-supplied (see lib/native/shell).
+  const storeApp = refuseInStoreApp(req);
+  if (storeApp) return storeApp;
 
   let parsed: z.infer<typeof schema>;
   try {

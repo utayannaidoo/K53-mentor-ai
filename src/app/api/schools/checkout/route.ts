@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isPaystackConfigured, isSupabaseConfigured } from "@/lib/env";
 import { clientIp, limitCheckout } from "@/lib/ai/rate-limit";
 import { initializeTransaction } from "@/lib/paystack/client";
+import { refuseInStoreApp } from "@/lib/native/shell";
 import { callbackOrigin } from "@/lib/billing/callback-origin";
 import { reportCheckoutFailure } from "@/lib/ops/checkout-alert";
 import { requireSchool } from "@/lib/schools/auth";
@@ -59,6 +60,11 @@ export async function POST(req: Request) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
+
+  // Schools subscribe on the website. A school owner signed in to the store
+  // app could reach this screen there, and Paystack must not open in an app.
+  const storeApp = refuseInStoreApp(req);
+  if (storeApp) return storeApp;
 
   let parsed: z.infer<typeof schema>;
   try {

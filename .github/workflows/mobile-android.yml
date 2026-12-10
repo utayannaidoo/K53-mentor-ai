@@ -1,0 +1,57 @@
+name: Mobile (Android)
+
+# Builds the Capacitor Android shell (mobile/) into a debug APK whenever the
+# shell changes. Web-only changes don't need it: the app loads the live site,
+# so they reach installed apps without a new binary. Release builds (signed
+# AAB for Play) need the upload key and are a separate, manual step — see
+# docs/mobile/plan.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      # The Capacitor 9 CLI needs Node 24 (the web app's CI stays on 22).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      # The runner image ships the Android SDK; AGP fetches any missing
+      # platform or build-tools itself.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      # Writes the generated config and web assets the native project ignores.
+      - run: npx cap sync android
+      - name: Build the debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k53-mentor-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
