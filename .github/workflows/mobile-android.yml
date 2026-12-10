@@ -1,10 +1,11 @@
 name: Mobile (Android)
 
-# Builds the Capacitor Android shell (mobile/) into a debug APK whenever the
-# shell changes. Web-only changes don't need it: the app loads the live site,
-# so they reach installed apps without a new binary. Release builds (signed
-# AAB for Play) need the upload key and are a separate, manual step — see
-# docs/mobile/plan.md.
+# Builds the Capacitor Android shell (mobile/) whenever the shell changes: a
+# debug APK to install, and an unsigned release bundle so R8 and the release
+# build type are compiled on every change, not first on release day. Web-only
+# changes don't need it: the app loads the live site, so they reach installed
+# apps without a new binary. Signed bundles for Play come from
+# mobile-android-release.yml, which needs the upload key.
 
 # Every branch, not just main: the APK cannot be built in a Claude cloud
 # session (no Android SDK), so a feature branch's push is where a shell
@@ -49,6 +50,22 @@ jobs:
       - name: Build the debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+      # Same build type the release workflow signs, minus the key. Version
+      # properties are injected the way that workflow injects them, then read
+      # back from the merged manifest to prove they took.
+      - name: Build the unsigned release bundle (R8)
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease -PversionCode=${{ github.run_number }} -PversionName=ci.${{ github.run_number }} --no-daemon --stacktrace
+      - name: Check the release bundle
+        working-directory: mobile/android/app/build
+        run: |
+          aab=outputs/bundle/release/app-release.aab
+          test -s "$aab" || { echo "::error::$aab was not produced"; exit 1; }
+          test -s outputs/mapping/release/mapping.txt || { echo "::error::no R8 mapping: minify did not run"; exit 1; }
+          manifest=$(find intermediates -path '*release*' -name AndroidManifest.xml -path '*merged_manifest*' | head -n1)
+          grep -q 'android:versionCode="${{ github.run_number }}"' "$manifest" || { echo "::error::versionCode not injected"; grep -o 'android:version[A-Za-z]*="[^"]*"' "$manifest"; exit 1; }
+          grep -q 'android:versionName="ci.${{ github.run_number }}"' "$manifest" || { echo "::error::versionName not injected"; exit 1; }
+          ls -l "$aab"
       - uses: actions/upload-artifact@v4
         with:
           name: k53-mentor-debug-apk

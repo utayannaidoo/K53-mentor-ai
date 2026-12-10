@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web app's light page background (globals.css, the light background token) and
+         backgroundColor in mobile/capacitor.config.js: splash, WebView and
+         first paint all share it, so a launch shows no flash. -->
+    <color name="splash_background">#F8F5EC</color>
+</resources>

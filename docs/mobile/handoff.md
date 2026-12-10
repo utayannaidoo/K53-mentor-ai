@@ -14,16 +14,29 @@ Last updated: 10 December 2026. Read `docs/mobile/plan.md` first for the decisio
   - `/account/billing` was checked at 375px in light and dark, both as the app and as a browser.
 - **Not verified yet.** The app has never run on a real phone, and iOS has never been built.
 
-## In progress in another session
+## Branch `claude/mobile-icons-release`
 
-**Brand icons and splash, plus the signed release build**: items 1 and 2 below. That session works on branch `claude/mobile-icons-release`, based on this one. Check that branch before starting either item, and merge it before item 3.
+Items 1 and 2 below are done on `claude/mobile-icons-release`, which is based on this branch. Merge it before item 3.
 
 ## What's left, in order
 
 ### A. Before Play internal testing
 
-1. **Brand icons and splash** *(other session)*. Replace Capacitor's defaults in `mobile/android/app/src/main/res/` and `mobile/ios/App/App/Assets.xcassets/` with the route-green mark from `scripts/gen-icons.mjs`. Generate them; don't hand-draw.
-2. **Signed release build** *(other session, plus an owner step)*. Add a release signing config read from env, and a workflow that builds a signed AAB. You create the upload keystore and add it as GitHub secrets; the other session documents the exact steps here.
+1. ✅ **Brand icons and splash.** `mobile/scripts/gen-native-assets.mjs` generates every Android and iOS icon and splash from `mobile/scripts/brand-mark.mjs`, which is `public/favicon.svg` (the mark the site and PWA ship) redrawn without dependencies. Run it from `mobile/` and commit the PNGs. It covers:
+   - Android legacy and round launcher icons, plus adaptive layers: a gradient background, a foreground and an Android 13 monochrome layer.
+   - Android 12+ splash: `splash_icon` on `splash_background`. Pre-12 `splash.png` files. Everything has `-night` variants.
+   - The iOS 1024 App Icon (RGB, no alpha) and the Splash imageset with a dark appearance.
+   - `mobile/store/play-icon-512.png` for the Play listing.
+
+   **For you:**
+   - Look at the icon on a real phone during item 3.
+   - The iOS assets are unbuilt until phase 4.
+   - The mark is the mint-gradient one, not route-green. `scripts/gen-icons.mjs` still draws an older flat route-green design that no longer matches `public/favicon.svg` or the committed PWA PNGs (PR #91). Running it would overwrite the shipped icons with the old design. Retire it, or point it at `mobile/scripts/brand-mark.mjs`.
+2. ✅ **Signed release build** *(code done; your steps are in [Release signing](#release-signing))*.
+   - `mobile/android/app/build.gradle` signs release builds with the upload key when all four `ANDROID_UPLOAD_*` variables are set, and otherwise leaves them unsigned. It also takes `-PversionCode` and `-PversionName`.
+   - `.github/workflows/mobile-android-release.yml` builds, signs and verifies the AAB.
+   - The push workflow now also builds the unsigned R8 `bundleRelease` on every `mobile/**` change.
+   - **Not yet proven:** the *signed* path. It needs your keystore, so its first run is your first release run.
 3. **Real-device pass on Android.** Install the debug APK and check:
    - [ ] Sign up with email: the Turnstile challenge loads and the confirmation email arrives
    - [ ] Sign in and sign out
@@ -66,11 +79,57 @@ Last updated: 10 December 2026. Read `docs/mobile/plan.md` first for the decisio
 | Action | Unblocks |
 |---|---|
 | Confirm the app ID `za.co.k53mentorai.app`; it is permanent after the first upload | 4 |
-| Create the upload keystore and add the four GitHub secrets (steps go here from the other session) | 2, 4 |
+| Create the upload keystore and add the four GitHub secrets ([Release signing](#release-signing)) | 2, 4 |
 | Create the Play Console developer account | 4 |
 | Decide whether Play prices match web prices | 10 |
 | Decide iOS: Apple payments or no AI features | 12 |
 | *(Optional)* Allow `dl.google.com` in the Claude cloud environment so sessions can build the APK locally instead of waiting on CI | speed |
+
+## Release signing
+
+Do this on your own computer, once. Never commit the keystore, and never paste it or its passwords into a chat or an issue.
+
+1. **Create the upload keystore.** You need a JDK for `keytool`; Android Studio bundles one.
+   ```bash
+   keytool -genkeypair -v \
+     -keystore k53-mentor-upload.jks \
+     -alias upload \
+     -keyalg RSA -keysize 4096 \
+     -validity 10950 \
+     -dname "CN=K53 Mentor AI, O=K53 Mentor AI, C=ZA"
+   ```
+   - The validity is 30 years. Play requires a key valid past 22 October 2033.
+   - keytool writes PKCS12 by default, which has a single password. When asked for a key password, use the keystore password.
+2. **Back it up now.** Put the `.jks` file and its password in your password manager, plus at least one other safe place. If you lose the upload key, Play support can reset it under Play App Signing, but that takes days and blocks every release. The alias is `upload`.
+3. **Base64-encode it** for GitHub. This command produces one line with no wrapping:
+   ```bash
+   base64 -w0 k53-mentor-upload.jks > k53-mentor-upload.jks.b64   # Linux
+   base64 -i k53-mentor-upload.jks -o k53-mentor-upload.jks.b64   # macOS
+   ```
+4. **Add four repository secrets.** Go to GitHub → the repo → **Settings → Secrets and variables → Actions → New repository secret**:
+
+   | Secret | Value |
+   |---|---|
+   | `ANDROID_UPLOAD_KEYSTORE_BASE64` | the contents of `k53-mentor-upload.jks.b64` |
+   | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | the keystore password |
+   | `ANDROID_UPLOAD_KEY_ALIAS` | `upload` |
+   | `ANDROID_UPLOAD_KEY_PASSWORD` | the same password (PKCS12) |
+
+   Then delete the `.b64` file. The workflow sets `ANDROID_UPLOAD_KEYSTORE_PATH` itself, so it isn't a secret.
+5. **Run the workflow.** It must be on `main` first (item 5). Go to **Actions → Mobile (Android release) → Run workflow**, optionally with a `version_name` such as `1.0.0`. Alternatively, push a tag: `git tag android-v1.0.0 && git push origin android-v1.0.0`.
+   - A missing secret fails the first step and names the secret.
+   - The run summary shows the version, and the upload certificate's SHA-256 so you can compare it with Play Console.
+   - Download the `k53-mentor-release-aab-…` artifact.
+6. **First upload to Play.** In Play Console, go to the app → **Test and release → Internal testing → Create release**.
+   - Accept **Play App Signing**, with the default "Google-generated key". Google then holds the app-signing key, and your keystore becomes only the *upload* key.
+   - Upload the AAB.
+
+**Versioning.**
+- `versionCode` is the release workflow's run number plus 100, so every run is higher than the last. Play rejects a repeated or lower code. A run that fails before upload just skips a number, which is fine.
+- If the workflow is renamed or recreated, its run number restarts. Raise the offset in the workflow, or pass `version_code` by hand above the last code on Play.
+- `versionName` is the tag (`android-v1.2.0` gives `1.2.0`) or the `version_name` input, and defaults to `1.0.<run>`.
+
+**App Links (item 7).** `assetlinks.json` must list the SHA-256 of the Play **app-signing** key. Get it from **Play Console → Test and release → App integrity → App signing**. Don't use the upload key's fingerprint from the workflow summary: Play re-signs every install with the app-signing key, so App Links would never verify.
 
 ## Learned the hard way
 
@@ -84,6 +143,8 @@ Last updated: 10 December 2026. Read `docs/mobile/plan.md` first for the decisio
 - **`SHELL_VERSION`.** Bump it whenever the binary gains a native capability, and gate web features on `shell.version`. Web deploys reach installed apps instantly; binaries don't.
 - **The tag is not security.** Anyone can send or strip `K53MentorApp/…`. It decides what the app *offers*; entitlements stay server-side.
 - **Component tests work now.** `vitest.config.ts` compiles JSX (`oxc.jsx`), so a `.test.ts` file can render a component under `// @vitest-environment jsdom`.
+- **`scripts/gen-icons.mjs` is stale.** It draws an older route-green mark. The shipped mark is `public/favicon.svg`, a mint gradient with white legs and blue dashes, and `public/*.png` are rasterisations of it. Native assets come from `mobile/scripts/gen-native-assets.mjs`, which copies favicon.svg's geometry.
+- **The dark splash is followed by a cream WebView.** The `-night` splash is dark, but `backgroundColor` in `capacitor.config.js` is one colour (cream). In dark mode, a launch goes dark splash → cream → dark page. Fixing it means the WebView background following the system theme natively (in `MainActivity`), which is a binary change.
 - **A known copy gap.** In the app, the Free plan card lists "Shows ads" although the app shows none until phase 3. This was accepted rather than filtering plan copy by string.
 
 ## Checks for any mobile change
