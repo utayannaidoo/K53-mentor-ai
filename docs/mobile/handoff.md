@@ -22,7 +22,7 @@ Items 1 and 2 below are done on `claude/mobile-icons-release`, which is based on
 
 ### A. Before Play internal testing
 
-1. ✅ **Brand icons and splash.** `mobile/scripts/gen-native-assets.mjs` generates every Android and iOS icon and splash from `mobile/scripts/brand-mark.mjs`, which is `public/favicon.svg` (the mark the site and PWA ship) redrawn without dependencies. Run it from `mobile/` and commit the PNGs. It covers:
+1. ✅ **Brand icons and splash.** `mobile/scripts/gen-native-assets.mjs` generates every Android and iOS icon and splash from `scripts/brand-mark.mjs`, which is `public/favicon.svg` redrawn without dependencies. The PWA icons (`scripts/gen-icons.mjs`) use the same renderer. Run it from `mobile/` and commit the PNGs. It covers:
    - Android legacy and round launcher icons, plus adaptive layers: a gradient background, a foreground and an Android 13 monochrome layer.
    - Android 12+ splash: `splash_icon` on `splash_background`. Pre-12 `splash.png` files. Everything has `-night` variants.
    - The iOS 1024 App Icon (RGB, no alpha) and the Splash imageset with a dark appearance.
@@ -31,7 +31,7 @@ Items 1 and 2 below are done on `claude/mobile-icons-release`, which is based on
    **For you:**
    - Look at the icon on a real phone during item 3.
    - The iOS assets are unbuilt until phase 4.
-   - The mark is the mint-gradient one, not route-green. `scripts/gen-icons.mjs` still draws an older flat route-green design that no longer matches `public/favicon.svg` or the committed PWA PNGs (PR #91). Running it would overwrite the shipped icons with the old design. Retire it, or point it at `mobile/scripts/brand-mark.mjs`.
+   - The mark is the mint-gradient favicon, not the older route-green design. `manifest.ts`'s `theme_color` is still route-green `#2C5F4F`; it tints the browser chrome, not the icon, so it was left alone.
 2. ✅ **Signed release build** *(code done; your steps are in [Release signing](#release-signing))*.
    - `mobile/android/app/build.gradle` signs release builds with the upload key when all four `ANDROID_UPLOAD_*` variables are set, and otherwise leaves them unsigned. It also takes `-PversionCode` and `-PversionName`.
    - `.github/workflows/mobile-android-release.yml` builds, signs and verifies the AAB.
@@ -143,7 +143,7 @@ Do this on your own computer, once. Never commit the keystore, and never paste i
 - **`SHELL_VERSION`.** Bump it whenever the binary gains a native capability, and gate web features on `shell.version`. Web deploys reach installed apps instantly; binaries don't.
 - **The tag is not security.** Anyone can send or strip `K53MentorApp/…`. It decides what the app *offers*; entitlements stay server-side.
 - **Component tests work now.** `vitest.config.ts` compiles JSX (`oxc.jsx`), so a `.test.ts` file can render a component under `// @vitest-environment jsdom`.
-- **`scripts/gen-icons.mjs` is stale.** It draws an older route-green mark. The shipped mark is `public/favicon.svg`, a mint gradient with white legs and blue dashes, and `public/*.png` are rasterisations of it. Native assets come from `mobile/scripts/gen-native-assets.mjs`, which copies favicon.svg's geometry.
+- **One mark, one renderer.** The brand mark is `public/favicon.svg`: a mint gradient tile, white legs and blue dashes. `scripts/brand-mark.mjs` copies its geometry and draws every PNG of it: `scripts/gen-icons.mjs` for the web, `mobile/scripts/gen-native-assets.mjs` for the apps. If the svg changes, change brand-mark.mjs and rerun both. `gen-icons.mjs` used to draw an older route-green mark; the committed PNGs had been made separately.
 - **The dark splash is followed by a cream WebView.** The `-night` splash is dark, but `backgroundColor` in `capacitor.config.js` is one colour (cream). In dark mode, a launch goes dark splash → cream → dark page. Fixing it means the WebView background following the system theme natively (in `MainActivity`), which is a binary change.
 - **A known copy gap.** In the app, the Free plan card lists "Shows ads" although the app shows none until phase 3. This was accepted rather than filtering plan copy by string.
 

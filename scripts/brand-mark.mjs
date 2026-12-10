@@ -1,11 +1,11 @@
-// The K53 Mentor brand mark as the web app ships it — public/favicon.svg, which
-// public/icon-*.png, apple-icon.png and the web splash screens are rasterised
-// from — and a dependency-free PNG renderer for it.
+// The K53 Mentor brand mark, public/favicon.svg, and a dependency-free PNG
+// renderer for it. Every raster of the mark comes from here: the PWA icons
+// (scripts/gen-icons.mjs) and the Android/iOS app icons and splash screens
+// (mobile/scripts/gen-native-assets.mjs).
 //
 // The geometry below is favicon.svg's, in its 32-unit space (the svg's
 // translate(4 3) already applied). If favicon.svg changes, change it here and
-// rerun gen-native-assets.mjs. scripts/gen-icons.mjs at the repo root draws an
-// older flat route-green design and does NOT match what ships; don't copy from it.
+// rerun both generators.
 import { deflateSync } from "node:zlib";
 
 // Tile: rounded 32×32, rx 9, diagonal gradient top-left → bottom-right.

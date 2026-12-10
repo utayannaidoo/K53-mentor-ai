@@ -1,13 +1,14 @@
 // Generates the Android and iOS app icons and splash screens from the brand
-// mark the web app ships (public/favicon.svg, reproduced in ./brand-mark.mjs),
-// so the store apps match the site and the installed PWA. No dependencies.
+// mark the web app ships (public/favicon.svg, reproduced in
+// scripts/brand-mark.mjs, which the PWA icons use too), so the store apps match
+// the site and the installed PWA. No dependencies.
 //
 // Run from mobile/: node scripts/gen-native-assets.mjs — then commit the PNGs.
 // Colours that live in XML are printed at the end; keep them in step by hand.
 import path from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { render } from "./brand-mark.mjs";
+import { render } from "../../scripts/brand-mark.mjs";
 
 const mobile = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const res = path.join(mobile, "android", "app", "src", "main", "res");
