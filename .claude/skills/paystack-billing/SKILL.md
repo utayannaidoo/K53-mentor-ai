@@ -14,6 +14,7 @@ description: Server-truth billing rules for the Paystack integration — webhook
 4. **Demo unlock** (`demo:true` → client-local premium) is only reachable when `!isPaystackConfigured`. Never widen this branch.
 5. Webhook events: `charge.success` (subscription + tutor top-ups via `grant_tutor_credits` RPC), `invoice.payment_failed` → `past_due` grace, `subscription.disable` → free downgrade.
 6. RLS: `subscriptions` is SELECT-only for clients (`0004_lock_subscriptions.sql`); credit/referral mutations are `security definer` RPCs with execute revoked from anon/authenticated.
+7. **Never in a store app.** Every route that opens a Paystack page (checkout, card update, school checkout) calls `refuseInStoreApp(req)` (`src/lib/native/shell.ts`) right after the rate limit and before any demo branch; client buy buttons hide when `useNativeShell()` is set. Google Play Billing (phase 2 of `docs/mobile/plan.md`) will make a verified Play purchase a second paid-tier writer — that rewrites invariant 1, so update this skill in the same change.
 
 ## Hardening lessons (S1–S8, already fixed — don't regress)
 - S1: never unlock locally on checkout *failure* — only on explicit `demo:true` + unconfigured billing.

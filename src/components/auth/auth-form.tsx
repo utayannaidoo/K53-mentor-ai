@@ -20,6 +20,8 @@ import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { TurnstileChallenge, useTurnstile } from "@/components/auth/turnstile";
 import { buildAuthCaptchaOptions, shouldBlockSubmit } from "@/lib/auth/captcha";
 import { SITE_DOMAIN } from "@/lib/constants";
+import { offersGoogleSignIn } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 
 // AuthForm brings its own provider. The auth pages live in the (auth) route
 // group, whose layout deliberately mounts nothing (that is the point — see
@@ -43,6 +45,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const { signInLocal, isAuthed, ready } = useAuthLocal();
+  // Google refuses OAuth inside an app's WebView ("disallowed_useragent"), so
+  // the Android/iOS app offers email only until sign-in moves to the system
+  // browser (docs/mobile/plan.md).
+  const shell = useNativeShell();
+  const showGoogle = isSupabaseConfigured && offersGoogleSignIn(shell);
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -486,7 +493,7 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
           provider enabled). One tap beats a four-field form on a phone, and it
           used to sit below the fold under the password rules. The callback
           route lands the session and forwards on. */}
-      {isSupabaseConfigured && (
+      {showGoogle && (
         <>
           <Button type="button" variant="outline" size="lg" className="mt-7 w-full gap-2.5" onClick={continueWithGoogle}>
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -503,7 +510,7 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
         </>
       )}
 
-      <form onSubmit={handleSubmit} className={cn(isSupabaseConfigured ? "mt-5" : "mt-7", "space-y-4")}>
+      <form onSubmit={handleSubmit} className={cn(showGoogle ? "mt-5" : "mt-7", "space-y-4")}>
         {mode === "signup" && (
           <div className="space-y-1.5">
             <Label htmlFor="name">Full name</Label>

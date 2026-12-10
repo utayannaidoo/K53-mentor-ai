@@ -28,6 +28,8 @@ import {
 import { cn, formatZar } from "@/lib/utils";
 import { isSupabaseConfigured } from "@/lib/env";
 import { attributionProps, track as trackEvent } from "@/lib/analytics";
+import { canCheckoutWithPaystack, currentNativeShell } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import type { SubscriptionTier } from "@/types";
 
 /**
@@ -60,6 +62,10 @@ function BillingInner() {
   const sp = useSearchParams();
   const router = useRouter();
   const { state, hasOnboarded, setTier, refreshAccount } = useStudyStore();
+  // In the Android/iOS app nothing here may open Paystack: no buying, resuming
+  // or card updates (store billing rules, lib/native/shell). Status, refunds
+  // and cancelling stay — the stores want cancelling to be easy.
+  const inStoreApp = !canCheckoutWithPaystack(useNativeShell());
   type BannerTone = "success" | "info" | "warning";
   const [banner, setBanner] = React.useState<string | null>(
     // Returning from Paystack is NOT proof of payment — the hosted page sends
@@ -400,6 +406,8 @@ function BillingInner() {
       return;
     }
     if (blocked) return;
+    // Live, not the render-time flag: the ?buy= effect calls this on mount.
+    if (!canCheckoutWithPaystack(currentNativeShell())) return;
     setBusy(plan.id);
     // A deliberate click means future intents in this tab may auto-checkout
     // again — clear the abandoned-checkout guard. The AUTOMATIC path must not:
@@ -468,6 +476,9 @@ function BillingInner() {
   const autoBuyStarted = React.useRef(false);
   React.useEffect(() => {
     if (!buy || !isSupabaseConfigured || autoBuyStarted.current) return;
+    // Every upgrade link in the app lands here with ?buy=. Read the shell live:
+    // on mount the hook can still be answering with the server's "browser".
+    if (!canCheckoutWithPaystack(currentNativeShell())) return;
     autoBuyStarted.current = true;
     // Once per tab session: a remount after backing out of Paystack (history
     // navigation recreates this page) would otherwise re-fire the checkout
@@ -587,6 +598,7 @@ function BillingInner() {
 
       <div className="mb-6">
         {/* Billing cycle — annual takes R20/mo off every paid plan. */}
+        {!inStoreApp && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="text-sm font-medium text-muted-foreground">Billing</span>
           <div className="inline-flex rounded-full bg-muted/60 p-[5px] shadow-[inset_0_0_0_1px_hsl(0_0%_100%/0.07)]">
@@ -610,10 +622,11 @@ function BillingInner() {
             <span className="text-xs font-medium text-success">Save R20/mo — one payment covers the year</span>
           )}
         </div>
+        )}
 
         {/* Said before the card is entered, not first disclosed on the receipt.
             Shown to everyone who could start a subscription here. */}
-        {effectiveTier === "free" && (
+        {effectiveTier === "free" && !inStoreApp && (
           <p className="mt-3 text-xs text-muted-foreground">
             Paid plans renew automatically {cycle === "annual" ? "every year" : "every month"} until
             you cancel. Cancel any time from this page — you keep access to the end of the period
@@ -651,9 +664,10 @@ function BillingInner() {
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Nothing more will be charged. After that date you drop to Free: all your
-                    study content stays, with ads, and the AI tutor stops. Resume any time
-                    before then to keep going without a gap.
+                    study content stays, with ads, and the AI tutor stops.
+                    {!inStoreApp && " Resume any time before then to keep going without a gap."}
                   </p>
+                  {!inStoreApp && (
                   <div className="mt-3">
                     <Button
                       onClick={() => choose(PLAN_MAP[effectiveTier])}
@@ -664,6 +678,7 @@ function BillingInner() {
                       Resume {PLAN_MAP[effectiveTier].name}
                     </Button>
                   </div>
+                  )}
                 </div>
               ) : (
                 <p className="mb-3 text-sm text-muted-foreground">
@@ -678,20 +693,24 @@ function BillingInner() {
             <div className="flex flex-wrap items-center gap-2">
               {/* default size, not sm: these are the two taps a subscriber in
                   trouble needs most (failed card → update), on a phone. */}
-              <Button variant="outline" onClick={doUpdateCard} disabled={cardBusy} aria-busy={cardBusy}>
-                {cardBusy ? <Spinner className="mr-2 h-3.5 w-3.5" /> : null}
-                Update card
-              </Button>
+              {!inStoreApp && (
+                <Button variant="outline" onClick={doUpdateCard} disabled={cardBusy} aria-busy={cardBusy}>
+                  {cardBusy ? <Spinner className="mr-2 h-3.5 w-3.5" /> : null}
+                  Update card
+                </Button>
+              )}
               {!billing?.cancelAtPeriodEnd && (
                 <Button variant="outline" onClick={() => setConfirmingCancel(true)}>
                   Cancel plan
                 </Button>
               )}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Card expired or replaced? Update it here — your plan carries on uninterrupted. We
-              never see your card details; the form is hosted by Paystack.
-            </p>
+            {!inStoreApp && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Card expired or replaced? Update it here — your plan carries on uninterrupted. We
+                never see your card details; the form is hosted by Paystack.
+              </p>
+            )}
           </div>
         )}
         {confirmingCancel && (
@@ -741,6 +760,9 @@ function BillingInner() {
         )}
       </div>
 
+      {inStoreApp ? (
+        <StoreAppPlan tier={effectiveTier} />
+      ) : (
       <div className="grid gap-5 lg:grid-cols-3">
         {PLANS.map((plan) => {
           const current = plan.id === effectiveTier;
@@ -803,18 +825,54 @@ function BillingInner() {
           );
         })}
       </div>
+      )}
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        {isSupabaseConfigured
-          ? "Payments are powered by Paystack. Paid features unlock the moment your payment is confirmed."
-          : "Payments are powered by Paystack (payment-ready, not charged in this demo). Choosing a paid plan unlocks its features immediately so you can try them."}
-        {" "}
+        {!inStoreApp && (
+          <>
+            {isSupabaseConfigured
+              ? "Payments are powered by Paystack. Paid features unlock the moment your payment is confirmed."
+              : "Payments are powered by Paystack (payment-ready, not charged in this demo). Choosing a paid plan unlocks its features immediately so you can try them."}{" "}
+          </>
+        )}
         <a href="/refunds" className="underline hover:text-foreground">
           Refund &amp; cancellation policy
         </a>
         .
       </p>
     </div>
+  );
+}
+
+/**
+ * The plan section inside the Android/iOS app: what the learner has, with no
+ * prices and no way to pay. Prices for a purchase the app cannot make would
+ * read as pointing the buyer elsewhere, which both stores forbid. Phase 2 of
+ * docs/mobile/plan.md puts Google Play Billing here.
+ */
+function StoreAppPlan({ tier }: { tier: SubscriptionTier }) {
+  const plan = PLAN_MAP[tier];
+  return (
+    <Card className="p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-display text-lg font-semibold">{plan.name}</h3>
+        <Badge variant="success">Current</Badge>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
+      <ul className="mt-5 space-y-2.5">
+        {plan.perks.map((perk) => (
+          <li key={perk} className="flex items-start gap-2.5 text-sm">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            <span className="text-foreground">{perk}</span>
+          </li>
+        ))}
+      </ul>
+      {isFreePlan(plan) && (
+        <p className="mt-5 border-t border-border/60 pt-4 text-sm text-muted-foreground">
+          Plans can&apos;t be bought in the app yet.
+        </p>
+      )}
+    </Card>
   );
 }
 

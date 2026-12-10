@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { ADSENSE_CLIENT, ADSENSE_SCRIPT_SRC, ADSENSE_SLOT_APP, isAdsConfigured } from "@/lib/ads";
+import { currentNativeShell, servesWebAds } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import { cn } from "@/lib/utils";
 
 declare global {
@@ -49,6 +51,9 @@ const RESERVED_HEIGHT = "min-h-[250px] sm:min-h-[100px]";
  * Ads are requested non-personalised. Learners here can be 16 or 17, and there
  * is no consent banner; contextual ads need neither. Serving personalised ads
  * would need a consent flow first.
+ *
+ * Never inside the Android/iOS app: AdSense in an app's WebView puts the
+ * AdSense account that pays for the website at risk (lib/native/shell).
  */
 export function AdUnit({
   removeAdsHref,
@@ -60,11 +65,14 @@ export function AdUnit({
 }) {
   const frameRef = React.useRef<HTMLDivElement>(null);
   const insRef = React.useRef<HTMLModElement>(null);
+  const shell = useNativeShell();
 
   React.useEffect(() => {
     const frame = frameRef.current;
     const ins = insRef.current;
-    if (!isAdsConfigured || !frame || !ins) return;
+    // Read live, not from the hook: during hydration the hook still says "not
+    // in the app", and this effect would load AdSense inside the WebView.
+    if (!isAdsConfigured || !frame || !ins || !servesWebAds(currentNativeShell())) return;
 
     const request = () => {
       // AdSense marks a filled unit; pushing twice for one <ins> throws.
@@ -96,6 +104,7 @@ export function AdUnit({
   }, []);
 
   if (!isAdsConfigured && process.env.NODE_ENV === "production") return null;
+  if (!servesWebAds(shell)) return null;
 
   return (
     // A group, not an <aside>: a page can carry two of these, and two identically

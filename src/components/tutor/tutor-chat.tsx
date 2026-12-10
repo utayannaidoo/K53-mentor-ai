@@ -22,6 +22,8 @@ import { fileToScaledBase64, type EncodedImage } from "@/lib/image";
 import { MarkdownLazy } from "@/components/tutor/markdown-lazy";
 import { track } from "@/lib/analytics";
 import { NaviAvatar } from "@/components/shared/navi-avatar";
+import { canCheckoutWithPaystack } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 
 export interface InitialContext {
   type: TutorContextType;
@@ -87,6 +89,10 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
   // Server said the plan's daily messages are used up. canTopUp = Premium
   // Plus, whose top-up pack applies automatically once purchased.
   const [capNotice, setCapNotice] = React.useState<{ canTopUp: boolean } | null>(null);
+  // A top-up is a Paystack charge, which the Android/iOS app may not offer
+  // (store billing rules, lib/native/shell). There the cap notice just says so.
+  const inStoreApp = !canCheckoutWithPaystack(useNativeShell());
+  const offersTopUp = capNotice?.canTopUp === true && !inStoreApp;
   const [topUpBusy, setTopUpBusy] = React.useState(false);
   const [topUpBanner, setTopUpBanner] = React.useState<string | null>(null);
   const [topUpTone, setTopUpTone] = React.useState<"success" | "warning">("success");
@@ -146,8 +152,8 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
   // hit — the gap between the two is the interesting number. In an effect
   // rather than in render so a re-render can't double-count it.
   React.useEffect(() => {
-    if (capNotice?.canTopUp) track("tutor_topup_shown", { tier: state.tier });
-  }, [capNotice, state.tier]);
+    if (offersTopUp) track("tutor_topup_shown", { tier: state.tier });
+  }, [offersTopUp, capNotice, state.tier]);
 
   async function buyTopUp() {
     setTopUpBusy(true);
@@ -629,11 +635,11 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
               {capNotice && (
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/[0.08] px-3 py-2.5">
                   <span className="text-xs text-foreground">
-                    {capNotice.canTopUp
+                    {offersTopUp
                       ? `Daily messages used — top up ${TUTOR_TOPUP_CREDITS} more for ${formatZar(TUTOR_TOPUP_PRICE)}.`
                       : "Daily tutor messages used for your plan."}
                   </span>
-                  {capNotice.canTopUp ? (
+                  {inStoreApp ? null : offersTopUp ? (
                     <Button
                       size="sm"
                       onClick={buyTopUp}

@@ -30,11 +30,13 @@ typecheck cannot catch and which a hook added below an early return will trip.
 4. **Content pipeline**: all questions/flashcards live in `src/lib/content/` as typed pack files aggregated into `QUESTIONS`/`FLASHCARDS`. Every fact must trace to `docs/content/facts/*.md` with a source. `tests/content-coverage.test.ts` is a ratchet — bump minimums up, never down.
 5. **RLS on every user table**; credit/referral mutations only via security-definer RPCs; service-role key only in `src/lib/supabase/admin.ts` (server-only).
 6. AI routes enforce auth + entitlement + rate limits server-side (`src/lib/ai/rate-limit.ts`, Upstash). Vision is paid-only. **DeepSeek is text-only** — every image path calls `chooseProvider("image")`, which skips it; never route a photo through the plain text cascade.
+7. **Store apps** (`mobile/`, Capacitor, Node 24) load the live site and append `K53MentorApp/<n> (android|ios)` to the user agent. Paystack, AdSense and Google OAuth must never run inside them (store billing rules, AdSense policy, Google's WebView block): gate through `src/lib/native/shell.ts` — server routes that open Paystack call `refuseInStoreApp(req)`; client code renders with `useNativeShell()` and uses `currentNativeShell()` in effects (the hook says "browser" during hydration). Plan and phases: `docs/mobile/plan.md`.
 
 ## Key docs
 - `docs/content/expansion-roadmap.md` — content sprint log, targets, sources
 - `docs/ops/production-hardening-spec.md` — S1–S8 security invariants
 - `docs/growth/` — engagement research + slice specs
+- `docs/mobile/plan.md` — Android/iOS apps: decisions, phases, store-policy risks
 - `DESIGN_DIRECTION.md` / `SESSION_LOG.md` — design system history & spec
 
 ## Conventions

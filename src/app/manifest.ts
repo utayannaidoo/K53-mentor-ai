@@ -15,11 +15,14 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["education"],
     icons: [
       { src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      // Maskable PNGs (route-green, generated to match theme_color) for the
-      // best Android home-screen result — the OS masks them into any shape.
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      // All generated from the favicon's mark by scripts/gen-icons.mjs.
+      // "any" keeps the rounded tile; "maskable" is full bleed with the mark
+      // inside the safe zone, so Android can cut any shape without exposing
+      // transparent corners.
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

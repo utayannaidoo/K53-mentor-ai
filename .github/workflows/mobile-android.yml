@@ -1,0 +1,74 @@
+name: Mobile (Android)
+
+# Builds the Capacitor Android shell (mobile/) whenever the shell changes: a
+# debug APK to install, and an unsigned release bundle so R8 and the release
+# build type are compiled on every change, not first on release day. Web-only
+# changes don't need it: the app loads the live site, so they reach installed
+# apps without a new binary. Signed bundles for Play come from
+# mobile-android-release.yml, which needs the upload key.
+
+# Every branch, not just main: the APK cannot be built in a Claude cloud
+# session (no Android SDK), so a feature branch's push is where a shell
+# change first gets compiled. A pull request from this repo shows these
+# push checks, so there is no separate pull_request trigger to double them.
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      # The Capacitor 9 CLI needs Node 24 (the web app's CI stays on 22).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      # The runner image ships the Android SDK; AGP fetches any missing
+      # platform or build-tools itself.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      # Writes the generated config and web assets the native project ignores.
+      - run: npx cap sync android
+      - name: Build the debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      # Same build type the release workflow signs, minus the key. Version
+      # properties are injected the way that workflow injects them, then read
+      # back from the merged manifest to prove they took.
+      - name: Build the unsigned release bundle (R8)
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease -PversionCode=${{ github.run_number }} -PversionName=ci.${{ github.run_number }} --no-daemon --stacktrace
+      - name: Check the release bundle
+        working-directory: mobile/android/app/build
+        run: |
+          aab=outputs/bundle/release/app-release.aab
+          test -s "$aab" || { echo "::error::$aab was not produced"; exit 1; }
+          test -s outputs/mapping/release/mapping.txt || { echo "::error::no R8 mapping: minify did not run"; exit 1; }
+          manifest=$(find intermediates -path '*release*' -name AndroidManifest.xml -path '*merged_manifest*' | head -n1)
+          grep -q 'android:versionCode="${{ github.run_number }}"' "$manifest" || { echo "::error::versionCode not injected"; grep -o 'android:version[A-Za-z]*="[^"]*"' "$manifest"; exit 1; }
+          grep -q 'android:versionName="ci.${{ github.run_number }}"' "$manifest" || { echo "::error::versionName not injected"; exit 1; }
+          ls -l "$aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k53-mentor-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error

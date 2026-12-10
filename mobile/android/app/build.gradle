@@ -1,0 +1,97 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// ── Release signing ─────────────────────────────────────────────────────
+// The upload key never lives in the repo. CI (.github/workflows/
+// mobile-android-release.yml) decodes it from a secret and sets these four
+// variables; with all four present, release builds are signed with it. With
+// any missing, release builds stay unsigned, so assembleDebug and a plain
+// `./gradlew bundleRelease` keep working on any machine. Owner steps:
+// docs/mobile/handoff.md, "Release signing".
+def uploadSigningEnv = [
+    'ANDROID_UPLOAD_KEYSTORE_PATH',
+    'ANDROID_UPLOAD_KEYSTORE_PASSWORD',
+    'ANDROID_UPLOAD_KEY_ALIAS',
+    'ANDROID_UPLOAD_KEY_PASSWORD',
+].collectEntries { [(it): System.getenv(it) ?: ''] } // not trimmed: passwords are verbatim
+def hasUploadSigning = uploadSigningEnv.values().every { it.trim() }
+if (!hasUploadSigning && uploadSigningEnv.values().any { it.trim() }) {
+    def missing = uploadSigningEnv.findAll { !it.value.trim() }.keySet().join(', ')
+    logger.warn("Release signing: some upload-key variables are set but not ${missing}; release builds will be unsigned.")
+}
+
+// ── Versioning ──────────────────────────────────────────────────────────
+// Play rejects an upload whose versionCode isn't higher than every earlier
+// one. The release workflow passes -PversionCode=<run_number + 100> and
+// -PversionName=<tag or input>; local builds default to 1 / "1.0".
+def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().trim()
+if (!(appVersionCode ==~ /\d+/) || appVersionCode.toLong() < 1 || appVersionCode.toLong() > 2100000000L) {
+    throw new GradleException("versionCode must be an integer from 1 to 2100000000, got '${appVersionCode}'")
+}
+def appVersionName = (project.findProperty('versionName') ?: '1.0').toString().trim()
+
+android {
+    namespace = "za.co.k53mentorai.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "za.co.k53mentorai.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode appVersionCode.toInteger()
+        versionName appVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (hasUploadSigning) {
+            upload {
+                storeFile file(uploadSigningEnv.ANDROID_UPLOAD_KEYSTORE_PATH)
+                storePassword uploadSigningEnv.ANDROID_UPLOAD_KEYSTORE_PASSWORD
+                keyAlias uploadSigningEnv.ANDROID_UPLOAD_KEY_ALIAS
+                keyPassword uploadSigningEnv.ANDROID_UPLOAD_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (hasUploadSigning) {
+                signingConfig signingConfigs.upload
+            }
+            // R8. Capacitor's library ships consumer rules for its bridge
+            // and plugins; proguard-rules.pro holds anything app-specific.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
