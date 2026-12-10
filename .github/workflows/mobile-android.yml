@@ -6,16 +6,16 @@ name: Mobile (Android)
 # AAB for Play) need the upload key and are a separate, manual step — see
 # docs/mobile/plan.md.
 
+# Every branch, not just main: the APK cannot be built in a Claude cloud
+# session (no Android SDK), so a feature branch's push is where a shell
+# change first gets compiled. A pull request from this repo shows these
+# push checks, so there is no separate pull_request trigger to double them.
 on:
   push:
-    branches: [main]
     paths:
       - "mobile/**"
       - ".github/workflows/mobile-android.yml"
-  pull_request:
-    paths:
-      - "mobile/**"
-      - ".github/workflows/mobile-android.yml"
+  workflow_dispatch:
 
 concurrency:
   group: mobile-android-${{ github.ref }}
