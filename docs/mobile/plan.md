@@ -1,6 +1,6 @@
 # K53 Mentor mobile apps — plan
 
-Status: **phase 1 started** (December 2026).
+Status: **phase 1 started** (December 2026). For the current state, the ordered to-do list and the lessons so far, see [`handoff.md`](./handoff.md).
 
 ## Decisions
 
