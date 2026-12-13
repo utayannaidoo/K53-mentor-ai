@@ -71,8 +71,8 @@ device or mail client.
 > these templates**; before custom SMTP exists, every confirmation email goes out as the
 > default PKCE `?code=` link with the cross-device failure described above.
 
-Dashboard → **Authentication → Emails → Templates**. Three of the four templates change;
-the fourth must not. The dashboard slugs are `confirm-sign-up`, `magic-link-or-otp`,
+Dashboard → **Authentication → Emails → Templates**. All four templates link to
+`/auth/callback` with a `token_hash`. The dashboard slugs are `confirm-sign-up`, `magic-link-or-otp`,
 `change-email-address` and `reset-password` — not the names shown in the UI.
 
 **Confirm signup** — `type=email`, landing on `/continue`:
@@ -106,12 +106,32 @@ place the learner sees *which* address they are confirming, and the "if you didn
 this change, you can safely ignore this email" line, which is the security notice for an
 address takeover attempt.
 
-**Reset Password** — **leave as `{{ .ConfirmationURL }}`.** That flow starts and finishes
-in the same browser, and the recovery session the PKCE exchange produces is what
-`/reset-password/update` expects. Converting it to `token_hash` breaks password reset.
+**Reset Password** — `type=recovery`. *Pending: still `{{ .ConfirmationURL }}` on the live
+project until the owner makes this edit (docs/mobile/handoff.md, item 7).*
 
-Both `/continue` and `/account` pass `safeNextPath()` (single leading slash, not an auth
-page), and `email`, `magiclink` and `email_change` are all in the `OTP_TYPES` allowlist in
+```html
+<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password%2Fupdate">
+  Reset your password
+</a>
+```
+
+Why it changed. An earlier note here said converting this template breaks reset. Checked
+against the code in December 2026, it doesn't: `/reset-password/update` only needs a
+session in the cookies so its `supabase.auth.updateUser({ password })` is authorised.
+`verifyOtp({ type: "recovery", token_hash })` in `/auth/callback` sets exactly that
+session, as the PKCE exchange did, and it is the pattern Supabase documents for SSR.
+`recovery` is already in `OTP_TYPES`, and the callback now sends a verified recovery link
+to `/reset-password/update` whatever `next` says (`tests/auth-callback-recovery.test.ts`).
+What it gains: the link works from any browser, like the other three, and because it
+starts on our domain at `/auth/callback`, Android opens it **in the app** (App Links). The
+`{{ .ConfirmationURL }}` link starts on `*.supabase.co`, which no App Link can catch.
+
+Test it after saving: request a reset, open the email on a different device, and expect
+the "Set a new password" form, then a successful update. Repeat the request in the Android
+app and tap the email on the same phone: it should open in the app.
+
+`/continue`, `/account` and `/reset-password/update` pass `safeNextPath()` (single leading
+slash, not an auth page), and `email`, `magiclink`, `email_change` and `recovery` are all in the `OTP_TYPES` allowlist in
 `src/app/auth/callback/route.ts`. Changing a `type` or a `next` here without checking both
 is how these links start failing silently.
 
@@ -157,7 +177,8 @@ between projects, the feature names don't.
 | Situation | Handling |
 |---|---|
 | `?token_hash=…&type=…` | `verifyOtp` server-side — works cross-device |
-| `?code=…` | PKCE exchange (same-browser flows: OAuth, password reset) |
+| `?code=…` | PKCE exchange (same-browser flows: OAuth, and password reset until its template moves to `token_hash`) |
+| `?token_hash=…&type=recovery` | `verifyOtp`, then always `/reset-password/update` |
 | Verifier cookie missing | `/login?error=device` → "open it in the same browser" notice |
 | Expired / already-used link | `/login?error=expired` → notice + resend |
 | Request on `www.` or the deploy alias | 308 to the canonical origin before any auth work |

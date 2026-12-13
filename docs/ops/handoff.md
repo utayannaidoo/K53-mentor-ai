@@ -26,7 +26,7 @@ cleared.
 | Resend | domain **Verified**, `eu-west-1`; DKIM at `resend._domainkey`, SPF+MX on `send.` |
 | DMARC | `p=none`, `rua=mailto:dmarc@k53mentorai.co.za` |
 | Supabase SMTP | configured against Resend |
-| Auth templates | `token_hash` applied to Confirm signup / Magic link / Change email; Reset password deliberately left on `{{ .ConfirmationURL }}` |
+| Auth templates | `token_hash` applied to Confirm signup / Magic link / Change email; Reset password still on `{{ .ConfirmationURL }}`; moving it to `token_hash` is an owner step (docs/mobile/handoff.md item 7, supabase-auth-setup.md §3) |
 | Env | All set in Vercel, including `DEEPSEEK_API_KEY` and `RESEND_WEBHOOK_SECRET` (11 Aug 2026) |
 | AI credit | **Both providers at zero balance, deliberately** — no top-up until advertising starts. See §1; it is a gate, not an oversight |
 

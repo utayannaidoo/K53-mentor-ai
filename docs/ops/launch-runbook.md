@@ -181,8 +181,9 @@ Set these in Vercel → Settings → Environment Variables, **Production** scope
       handful of messages an hour and will strand launch-day signups
 - [x] **Email templates applied 10 Aug 2026.** Confirm signup (`type=email` → `/continue`),
       Magic link (`type=magiclink` → `/continue`) and Change email (`type=email_change` →
-      `/account`) now use `token_hash`; Reset password deliberately still uses
-      `{{ .ConfirmationURL }}`. Each re-read after a fresh page load to confirm it
+      `/account`) now use `token_hash`; Reset password still uses `{{ .ConfirmationURL }}`
+      until it moves to `token_hash` too (`type=recovery`, for the Android app's
+      App Links; docs/mobile/handoff.md item 7). Each re-read after a fresh page load to confirm it
       persisted. Markup in [`supabase-auth-setup.md`](./supabase-auth-setup.md) §3.
 - [x] Security + performance **advisors** run, nothing critical outstanding (10 Aug 2026).
       The only WARN is the leaked-password one below; the two `rls_enabled_no_policy`
