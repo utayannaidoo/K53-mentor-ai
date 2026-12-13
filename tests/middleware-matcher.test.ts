@@ -78,6 +78,20 @@ describe("middleware matcher", () => {
     }
   });
 
+  it("skips /.well-known/, which app-link verifiers need as a plain 200", () => {
+    // Android fetches assetlinks.json (and iOS apple-app-site-association)
+    // and refuses to verify on a redirect, so neither the canonical-host
+    // redirect nor the session code may touch these.
+    for (const p of [
+      "/.well-known/assetlinks.json",
+      "/.well-known/apple-app-site-association",
+    ]) {
+      expect(matches(p), `${p} must not run middleware`).toBe(false);
+    }
+    // The exclusion is the directory, not anything that mentions it.
+    expect(matches("/well-known")).toBe(true);
+  });
+
   it("skips static assets and images", () => {
     for (const p of [
       "/_next/static/chunks/main.js",

@@ -58,7 +58,11 @@ export const config = {
      *
      * The public endpoints below (service worker, manifest, robots, sitemap,
      * OG image) have no session either, and each was costing an auth call.
+     *
+     * `.well-known/` (assetlinks.json for Android App Links, and later
+     * apple-app-site-association) is fetched by Google's and Apple's verifiers,
+     * which require a plain 200 with no redirect. Nothing here may touch it.
      */
-    "/((?!api/|_next/static|_next/image|favicon.svg|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/|\\.well-known/|_next/static|_next/image|favicon.svg|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

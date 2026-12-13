@@ -35,6 +35,10 @@ export interface NativeShell {
    * The binary's capability version (SHELL_VERSION in mobile/capacitor.config.js).
    * Web deploys reach installed apps at once; binaries update when the user
    * updates. Gate any feature that needs native code on this number.
+   *
+   * 1: the shell. 2: Android opens `/auth/callback` email links in the app
+   * (App Links, src/lib/native/app-links.ts). A v1 binary still opens them in
+   * the browser, so nothing on the web may assume the email lands in the app.
    */
   version: number;
 }

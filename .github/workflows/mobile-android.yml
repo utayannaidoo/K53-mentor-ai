@@ -15,6 +15,7 @@ on:
   push:
     paths:
       - "mobile/**"
+      - "src/lib/native/app-links.ts"
       - ".github/workflows/mobile-android.yml"
   workflow_dispatch:
 
@@ -50,6 +51,18 @@ jobs:
       - name: Build the debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+      # Debug builds are signed with the committed public debug keystore, so
+      # installs survive across runs. Prove it, and that the fingerprint the
+      # web refuses to publish in assetlinks.json (PUBLIC_DEBUG_KEY_SHA256 in
+      # src/lib/native/app-links.ts) is really this key's.
+      - name: Check the debug APK's signer
+        working-directory: .
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          expected=$(grep -oE '"([0-9A-F]{2}:){31}[0-9A-F]{2}"' src/lib/native/app-links.ts | tr -d '"' | tr -d ':' | tr 'A-F' 'a-f')
+          actual=$("$apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "debug signer SHA-256: $actual"
+          test -n "$expected" && test "$actual" = "$expected" || { echo "::error::debug APK signer ($actual) is not the committed debug key ($expected)"; exit 1; }
       # Same build type the release workflow signs, minus the key. Version
       # properties are injected the way that workflow injects them, then read
       # back from the merged manifest to prove they took.
