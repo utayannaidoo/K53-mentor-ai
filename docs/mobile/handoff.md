@@ -1,22 +1,22 @@
 # Mobile apps — handoff
 
-Last updated: 10 December 2026. Read `docs/mobile/plan.md` first for the decisions and why. This doc covers where things stand, what's left in order, and what the last session learned the hard way.
+Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisions and why. This doc covers where things stand, what's left in order, and what earlier sessions learned the hard way.
 
 ## Where things stand
 
-- **Branch.** `claude/stoic-maxwell-b4p6hp`. It isn't merged to `main` and has no PR yet.
-- **Works.**
-  - A Capacitor 9 shell in `mobile/` loads `https://k53mentorai.co.za/dashboard`.
-  - The web app recognises the shell (`src/lib/native/shell.ts`) and keeps Paystack, AdSense and Google sign-in out of it.
-  - CI builds a debug APK on every push that touches `mobile/**`. The first run was green: [run 48532486680](https://github.com/utayannaidoo/K53-mentor-ai/actions/runs/48532486680), artifact `k53-mentor-debug-apk`.
+- **On `main`.** Everything so far (the shell, the web gating, icons, splash and the release pipeline) was merged in [#140](https://github.com/utayannaidoo/K53-mentor-ai/pull/140) as `850fe37`.
+- **In production.** That same commit has been live since 10 December, according to GitHub's deployment record for the Production environment. The app loads production, so what a phone shows is this code.
+- **CI on `main`.**
+  - Web CI is green: [run 48538666987](https://github.com/utayannaidoo/K53-mentor-ai/actions/runs/48538666987).
+  - The mobile workflow is green: [run 48538666924](https://github.com/utayannaidoo/K53-mentor-ai/actions/runs/48538666924), with the debug APK and the unsigned R8 release bundle. Artifact `k53-mentor-debug-apk`, kept until 24 December.
 - **Verified.**
-  - Root typecheck, lint, tests (1,472 plus 14 new), build and axe all pass.
+  - Root typecheck, lint, tests, build and axe all pass.
   - `/account/billing` was checked at 375px in light and dark, both as the app and as a browser.
-- **Not verified yet.** The app has never run on a real phone, and iOS has never been built.
-
-## Branch `claude/mobile-icons-release`
-
-Items 1 and 2 below are done on `claude/mobile-icons-release`, which is based on this branch. Merge it before item 3.
+  - The app's synced config: production origin, `/dashboard`, the `K53MentorApp/1 (android)` tag, `offline.html`, and minimum WebView 100.
+- **Not verified yet.**
+  - The app has never run on a real phone. That's item 3, in progress, run through the [device test script](#device-test-script).
+  - The signed release path needs your keystore.
+  - iOS has never been built.
 
 ## What's left, in order
 
@@ -37,18 +37,9 @@ Items 1 and 2 below are done on `claude/mobile-icons-release`, which is based on
    - `.github/workflows/mobile-android-release.yml` builds, signs and verifies the AAB.
    - The push workflow now also builds the unsigned R8 `bundleRelease` on every `mobile/**` change.
    - **Not yet proven:** the *signed* path. It needs your keystore, so its first run is your first release run.
-3. **Real-device pass on Android.** Install the debug APK and check:
-   - [ ] Sign up with email: the Turnstile challenge loads and the confirmation email arrives
-   - [ ] Sign in and sign out
-   - [ ] Practice questions, a mock exam and flashcards; progress survives closing the app
-   - [ ] The hardware back button moves through pages and exits from the dashboard
-   - [ ] Airplane mode before the very first launch shows the bundled error page, and **Try again** recovers
-   - [ ] Airplane mode after a normal launch shows the site's own `/offline` page
-   - [ ] A web-paid account gets the tutor and sees no ads
-   - [ ] A free account sees no ads, `/account/billing` shows no prices, and the tutor shows its upgrade card
-   - [ ] Status bar and gesture-bar insets: nothing sits under the system bars (Android 15+ is edge-to-edge)
+3. **Real-device pass on Android** *(in progress; needs a phone)*. Follow the [device test script](#device-test-script) and record results in its table. A Claude session can run most of it if your computer is attached through Remote Control with `adb` and the phone on USB debugging. Otherwise you run it by hand.
 4. **Play Console** *(owner)*. Create the developer account, the app and the internal testing track, then upload the first signed AAB and enrol in Play App Signing.
-5. **Merge to `main`.** `ci.yml` only runs on `main` and on PRs, so open a PR so the web checks run on these changes. The release workflow's manual **Run workflow** button only appears once the file is on `main`.
+5. ✅ **Merged to `main`** in [#140](https://github.com/utayannaidoo/K53-mentor-ai/pull/140); web CI is green there. The release workflow's **Run workflow** button is now available.
 
 ### B. Before Play production review
 
@@ -130,6 +121,95 @@ Do this on your own computer, once. Never commit the keystore, and never paste i
 - `versionName` is the tag (`android-v1.2.0` gives `1.2.0`) or the `version_name` input, and defaults to `1.0.<run>`.
 
 **App Links (item 7).** `assetlinks.json` must list the SHA-256 of the Play **app-signing** key. Get it from **Play Console → Test and release → App integrity → App signing**. Don't use the upload key's fingerprint from the workflow summary: Play re-signs every install with the app-signing key, so App Links would never verify.
+
+## Device test script
+
+Item 3. It takes about 30–40 minutes on one Android phone. Run the checks in order: the first needs a fresh install, and later ones create an account.
+
+### Before you start
+
+- **Phone.** Android 8 or newer (the app's `minSdk` is 26). Note the model, the Android version and the **Android System WebView** version (Settings → Apps → show system apps → Android System WebView). The WebView must be **100 or newer**. Lower versions get the error page by design.
+- **The APK.**
+  1. Go to GitHub → **Actions → Mobile (Android)**.
+  2. Open the newest green run on `main` ([run 48538666924](https://github.com/utayannaidoo/K53-mentor-ai/actions/runs/48538666924), kept until 24 December).
+  3. Under **Artifacts**, download `k53-mentor-debug-apk` and unzip it to get `app-debug.apk`.
+
+  Once that expires, use **Run workflow** on the same page to build a fresh one.
+- **Install it.** Use either method:
+  - With `adb`: `adb install -r app-debug.apk`.
+  - Without: copy the file to the phone and open it from Files. Allow "Install unknown apps" for Files when asked. If Play Protect warns about an unknown app, choose **Install anyway**; it's a debug build, not from Play.
+- **Accounts.**
+  - An email address you can read on the phone, for a new signup.
+  - For check 10, a **paid** account, because the app can't sell plans. Use one that already paid on the website, or mark check 10 *blocked*.
+- **Optional, with `adb`.** Run `adb logcat -s Capacitor` during the first launches. Check 2 reads it.
+
+### Checks
+
+1. **First launch offline.** Straight after installing, turn on airplane mode and open the app.
+   - **Expect** the bundled "K53 Mentor couldn't load" page with **Try again** and a hint to update Android System WebView.
+   - Turn airplane mode off and tap **Try again**. **Expect** the K53 Mentor login page.
+2. **Look.** Close the app from recents and reopen it, in light mode and then in dark mode.
+   - **Expect** the home-screen icon to be the mint mark, shaped like your other icons, labelled "K53 Mentor".
+   - **Expect** the splash to show the mark on cream (dark background in dark mode), then the page with no white flash and no browser address bar.
+   - With logcat, **expect** neither `Invalid url, using fallback` nor `System WebView is not supported`. The first means pages are going through Capacitor's lossy proxy.
+3. **System bars.** On the login page, and on the dashboard after check 5, in light and dark mode.
+   - **Expect** the top header not to sit under the status bar (clock, battery).
+   - **Expect** the bottom tab bar not to sit under the gesture or navigation bar.
+4. **Sign up.** Tap **Create account** and fill in name, email and password.
+   - **Expect** no "Continue with Google" button.
+   - **Expect** the security check (Turnstile) to load and pass.
+   - **Expect** the "check your inbox" panel, and the email to arrive.
+   - Tap the link. It opens in the phone's browser; that's known gap item 7, not a failure. Then come back to the app.
+5. **Sign in and out.** Sign in with the new account.
+   - **Expect** the onboarding or the dashboard.
+   - Sign out from Account. **Expect** the login page.
+   - Sign in again.
+6. **Study and persistence.**
+   - Answer about five practice questions, finish a mini mock, and flip a few flashcards.
+   - Swipe the app away from recents and reopen it.
+   - **Expect** to still be signed in, with the answers and progress kept.
+7. **Back button.**
+   - Go Dashboard → Study → a practice session, then press Back repeatedly.
+   - **Expect** each press to step back a page, and Back on the dashboard to leave the app.
+   - **Fail** if Back ever loops, for example to `/login` and straight back to the dashboard, or traps you on a page.
+8. **Offline after a normal launch.**
+   - With the app open, turn on airplane mode and open a page you haven't visited yet. **Expect** the site's own "You're offline" page.
+   - Pages you've already visited should still open.
+   - Turn airplane mode off. **Expect** everything to work again.
+9. **Free account: nothing for sale, no ads.** Still on the new free account:
+   - **Expect** no ads anywhere: dashboard, study pages, mock results.
+   - On **Account → Billing**, **expect** the "Free / Current" card and "Plans can't be bought in the app yet.", with no prices, no plan buttons, no monthly/annual toggle and no mention of Paystack.
+   - In **Tutor**, **expect** the upgrade card. Tapping it should lead to Billing and never open a payment page.
+10. **Paid account.** Sign out, then sign in with the paid account.
+    - **Expect** the tutor to answer a question.
+    - **Expect** no ads anywhere.
+    - On Billing, **expect** the plan name and **Cancel plan**, with no **Update card** and no **Resume**. **Don't press Cancel.**
+
+### Not failures (known and tracked)
+
+- The Free card lists "Shows ads" although the app shows none (accepted until phase 3).
+- Email links open in the browser (item 7).
+- There's no Google sign-in (phase 1b).
+- `/pricing` shows prices if you reach it through a marketing link (item 6).
+
+### Results
+
+Device: _model_ · Android _version_ · WebView _version_ · tested _date_ by _name_
+
+| # | Check | Result (pass / fail / blocked) | Notes |
+|---|---|---|---|
+| 1 | First launch offline | | |
+| 2 | Look | | |
+| 3 | System bars | | |
+| 4 | Sign up | | |
+| 5 | Sign in and out | | |
+| 6 | Study and persistence | | |
+| 7 | Back button | | |
+| 8 | Offline after a normal launch | | |
+| 9 | Free account | | |
+| 10 | Paid account | | |
+
+For a failure, add a screenshot (power + volume down), what you tapped and what you expected. A failure in checks 9 or 10 is a store-policy problem, so fix it before Play.
 
 ## Learned the hard way
 
