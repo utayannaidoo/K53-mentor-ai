@@ -43,7 +43,15 @@ Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisio
 
 ### B. Before Play production review
 
-6. **Marketing pages inside the app.** `/pricing` and the landing pages are server-rendered with Paystack prices and buy buttons. The app starts at `/dashboard`, but links can still reach them. Hide prices and CTAs there using `useNativeShell()`, which needs a client island because those pages are static. Otherwise, keep app navigation off them.
+6. ✅ **Marketing pages inside the app** *(branch `claude/mobile-pricing-gating`)*. The app now sees no plan prices and no links to buy on the website. Browsers see exactly what they did, and every page stays static (`○`). There are two mechanisms, both in `src/lib/native/shell.ts`:
+   - **Middleware redirect** for the pages that exist to sell the plan. `storeAppRedirectPath` sends `/` to `/dashboard` and `/pricing` to `/account/billing`. It runs after the canonical-host and stranded-auth redirects and before `updateSession`, so it costs no auth round-trip. Client-side `<Link>` navigations and prefetches are RSC fetches that pass through middleware too; the router follows the 307. This was verified with Playwright both with the service worker blocked (the 307 is visible) and with it allowed (the SW follows the redirect itself, with the same result).
+   - **Pre-paint `web-only` class** for incidental text on pages the app does show. An inline script at the top of the root layout's `<head>` sets `<html data-native-shell="android|ios">`, and globals.css hides `.web-only`. It was chosen over a `useNativeShell()` island because an island only hides after hydration, which can take seconds on a low-end phone. It's applied to: the nav and footer "Pricing", "Driver's licence prep", `/#features`, `/#faq` and `/#how` links; the school plan prices and "See pricing" on `/for-driving-schools`; the "pricing lists the plans" clause on `/about`; `PricingSection` (as a second line behind the redirect); and the `AdUnit` slot, whose server-rendered "Remove ads" link used to show until hydration.
+   - **Audited, and left as they are:** the guides, `/k53-questions`, `/road-signs`, `/free-quiz`, `/contact` and `/sources`, which have no prices or plan CTAs. `/terms`, `/refunds` and `/privacy` describe paid plans and Paystack in legal terms, with no amounts and no buy links. `llms.txt` and `sitemap.ts` are web-only. After signup, `/signup?plan=…` leads to `/account/billing?buy=…`, whose auto-checkout was already blocked in the app.
+   - **Tests:** `tests/native-shell-marketing.test.ts`. Every guard was mutation-checked.
+   - **Follow-ups:**
+     - Once deployed, confirm on a Vercel preview that the app user agent on `/pricing` gets a 307 rather than a CDN-cached 200. Next runs middleware ahead of its static cache, and `next start` showed exactly that, but it hasn't been observed on Vercel.
+     - An app installed before this change may hold a SW-cached `/` or `/pricing`, served only offline. It ages out with the next SW `VERSION` bump.
+     - The footer's "Secure payments" badge still shows in the app. It's a trust line, not a price or a CTA.
 7. **Email links open the app.** Confirmation, reset and magic links currently open in the phone's browser, so the session lands there, not in the app.
    - Android: add App Links by serving `/.well-known/assetlinks.json` with the **Play app-signing key's** SHA-256, which you copy from Play Console after the first upload, not the upload key. Add the `intent-filter` in `AndroidManifest.xml`.
    - iOS: Universal Links, later.
@@ -180,6 +188,7 @@ Item 3. It takes about 30–40 minutes on one Android phone. Run the checks in o
    - **Expect** no ads anywhere: dashboard, study pages, mock results.
    - On **Account → Billing**, **expect** the "Free / Current" card and "Plans can't be bought in the app yet.", with no prices, no plan buttons, no monthly/annual toggle and no mention of Paystack.
    - In **Tutor**, **expect** the upgrade card. Tapping it should lead to Billing and never open a payment page.
+   - Open any guide from the dashboard and scroll to the footer. **Expect** no "Pricing" link and no price anywhere. Then open **For driving schools** from the footer. **Expect** no plan prices and no "See pricing" button.
 10. **Paid account.** Sign out, then sign in with the paid account.
     - **Expect** the tutor to answer a question.
     - **Expect** no ads anywhere.
@@ -190,7 +199,6 @@ Item 3. It takes about 30–40 minutes on one Android phone. Run the checks in o
 - The Free card lists "Shows ads" although the app shows none (accepted until phase 3).
 - Email links open in the browser (item 7).
 - There's no Google sign-in (phase 1b).
-- `/pricing` shows prices if you reach it through a marketing link (item 6).
 
 ### Results
 
@@ -225,10 +233,11 @@ For a failure, add a screenshot (power + volume down), what you tapped and what 
 - **Component tests work now.** `vitest.config.ts` compiles JSX (`oxc.jsx`), so a `.test.ts` file can render a component under `// @vitest-environment jsdom`.
 - **One mark, one renderer.** The brand mark is `public/favicon.svg`: a mint gradient tile, white legs and blue dashes. `scripts/brand-mark.mjs` copies its geometry and draws every PNG of it: `scripts/gen-icons.mjs` for the web, `mobile/scripts/gen-native-assets.mjs` for the apps. If the svg changes, change brand-mark.mjs and rerun both. `gen-icons.mjs` used to draw an older route-green mark; the committed PNGs had been made separately.
 - **The dark splash is followed by a cream WebView.** The `-night` splash is dark, but `backgroundColor` in `capacitor.config.js` is one colour (cream). In dark mode, a launch goes dark splash → cream → dark page. Fixing it means the WebView background following the system theme natively (in `MainActivity`), which is a binary change.
+- **Hiding prices: redirect or `web-only`, never a hook.** Public pages are static, so `useNativeShell()` can only hide something after hydration, and the app would show it until then. Mark incidental price or buy text `web-only` (hidden before first paint), and add a whole sales page to `storeAppRedirectPath`. React splits `R{price}` into separate text nodes (`R<!-- -->199`), so a test that looks for prices node by node finds none. `visibleInApp` in the marketing test reads the text of the whole tree instead.
 - **A known copy gap.** In the app, the Free plan card lists "Shows ads" although the app shows none until phase 3. This was accepted rather than filtering plan copy by string.
 
 ## Checks for any mobile change
 
 - Anything outside `mobile/` changed: at the root, run `npm run typecheck && npm run lint && npm run test && npm run build`.
 - `mobile/` changed: the **Mobile (Android)** workflow must be green on your branch.
-- Shell gating changed: `tests/native-shell.test.ts` and `tests/native-shell-ads.test.ts` must still pass, and must still fail if you remove the guard they test.
+- Shell gating changed: `tests/native-shell.test.ts`, `tests/native-shell-ads.test.ts` and `tests/native-shell-marketing.test.ts` must still pass, and must still fail if you remove the guard they test.

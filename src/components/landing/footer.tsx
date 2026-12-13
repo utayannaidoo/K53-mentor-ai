@@ -3,19 +3,27 @@ import { ShieldCheck, Lock } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { CopyrightYear } from "@/components/landing/copyright-year";
 import { APP_NAME, SOCIAL_PROFILES, SUPPORT_EMAIL } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
-const GROUPS = [
+/**
+ * `webOnly` links lead to pages the Android/iOS app is redirected away from
+ * (the landing page and its price list; see storeAppRedirectPath). The app
+ * hides them before first paint rather than offer a link that goes elsewhere.
+ */
+type FooterLink = { href: string; label: string; webOnly?: boolean };
+
+const GROUPS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
-      { href: "/#features", label: "Features" },
-      { href: "/pricing", label: "Pricing" },
+      { href: "/#features", label: "Features", webOnly: true },
+      { href: "/pricing", label: "Pricing", webOnly: true },
       { href: "/onboarding", label: "Start studying" },
       { href: "/free-quiz", label: "Free K53 practice test" },
       // Not /licence-prep — that route is auth-gated, so every signed-out
       // visitor who tapped this got a blank frame then an unexplained login
       // screen. Pricing is where the yard-test modules are actually described.
-      { href: "/pricing", label: "Driver's licence prep" },
+      { href: "/pricing", label: "Driver's licence prep", webOnly: true },
     ],
   },
   {
@@ -24,8 +32,8 @@ const GROUPS = [
       { href: "/guides", label: "K53 guides" },
       { href: "/k53-questions", label: "K53 questions & answers" },
       { href: "/road-signs", label: "Road signs" },
-      { href: "/#faq", label: "FAQ" },
-      { href: "/#how", label: "How it works" },
+      { href: "/#faq", label: "FAQ", webOnly: true },
+      { href: "/#how", label: "How it works", webOnly: true },
       { href: "/for-driving-schools", label: "For driving schools" },
       { href: "/login", label: "Log in" },
     ],
@@ -100,7 +108,7 @@ export function Footer() {
               <h3 className="text-sm font-semibold text-foreground">{g.title}</h3>
               <ul className="mt-3 space-y-2">
                 {g.links.map((l) => (
-                  <li key={l.label}>
+                  <li key={l.label} className={cn(l.webOnly && "web-only")}>
                     <Link
                       href={l.href}
                       // py-1 lifts these from a 17px tap target to ~28px.

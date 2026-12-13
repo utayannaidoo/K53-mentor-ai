@@ -115,7 +115,10 @@ export function AdUnit({
       role="group"
       aria-label="Advertisement"
       className={cn(
-        "mx-auto w-full max-w-5xl has-[ins[data-ad-status=unfilled]]:hidden",
+        // web-only: the server renders this slot, "Remove ads" link included,
+        // even for the store app (it can't see the user agent); without this
+        // the app would show it until hydration removes it.
+        "web-only mx-auto w-full max-w-5xl has-[ins[data-ad-status=unfilled]]:hidden",
         className,
       )}
     >

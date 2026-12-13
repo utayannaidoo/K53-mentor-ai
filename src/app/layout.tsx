@@ -10,6 +10,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SwRegister } from "@/components/shared/sw-register";
 import { APP_NAME, SEO_DESCRIPTION, SITE_URL } from "@/lib/constants";
 import { ADSENSE_CLIENT } from "@/lib/ads";
+import { NATIVE_SHELL_PREPAINT_SCRIPT } from "@/lib/native/shell";
 
 const SITE_VERIFICATION = {
   google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim(),
@@ -164,6 +165,11 @@ export default function RootLayout({
           explicit <head>: Safari reads startup images only from the document
           head, so React-hoisting quirks mustn't land these in <body>. */}
       <head>
+        {/* First in <head>, before any stylesheet can paint: marks <html> when
+            this is the Android/iOS app so `.web-only` blocks (plan prices, buy
+            links) never show there, not even before hydration. Browsers run
+            it and match nothing. See NATIVE_SHELL_PREPAINT_SCRIPT. */}
+        <script dangerouslySetInnerHTML={{ __html: NATIVE_SHELL_PREPAINT_SCRIPT }} />
         {[
           { w: 430, h: 932, dpr: 3, file: "1290x2796" },
           { w: 428, h: 926, dpr: 3, file: "1284x2778" },
