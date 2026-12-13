@@ -60,7 +60,11 @@ jobs:
         run: |
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
           expected=$(grep -oE '"([0-9A-F]{2}:){31}[0-9A-F]{2}"' src/lib/native/app-links.ts | tr -d '"' | tr -d ':' | tr 'A-F' 'a-f')
-          actual=$("$apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          certs=$("$apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk)
+          echo "$certs"
+          # "Signer #1 …" or "Signer (minSdkVersion=…) …" depending on the
+          # apksigner version; every signer must be the committed key.
+          actual=$(echo "$certs" | sed -n 's/^Signer.* certificate SHA-256 digest: //p' | sort -u)
           echo "debug signer SHA-256: $actual"
           test -n "$expected" && test "$actual" = "$expected" || { echo "::error::debug APK signer ($actual) is not the committed debug key ($expected)"; exit 1; }
       # Same build type the release workflow signs, minus the key. Version
