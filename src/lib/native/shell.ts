@@ -101,3 +101,61 @@ export function refuseInStoreApp(req: Request): Response | null {
     { status: 403 },
   );
 }
+
+/**
+ * Marketing pages the store apps never show, and where each sends the app
+ * instead. The middleware (src/middleware.ts) redirects before any auth work.
+ *
+ * These pages exist to sell the plan: `/pricing` is the price list, and `/`
+ * carries the same pricing cards and buy buttons. Google Play and the App
+ * Store forbid steering an app's users to another way to pay, and the app has
+ * no use for a landing page anyway — it starts at /dashboard. Browsers never
+ * reach this branch, so both pages stay static and unchanged on the web.
+ *
+ * Incidental price or buy text on pages the app does show (a "Pricing" link in
+ * the footer, school plan prices) uses the `web-only` class instead: see
+ * NATIVE_SHELL_PREPAINT_SCRIPT.
+ */
+const STORE_APP_REDIRECTS: Readonly<Record<string, string>> = {
+  "/": "/dashboard",
+  "/pricing": "/account/billing",
+};
+
+/**
+ * Where a store app asking for `pathname` is sent instead, or null to serve
+ * the page. Null for every browser, whatever the path.
+ */
+export function storeAppRedirectPath(
+  pathname: string,
+  shell: NativeShell | null,
+): string | null {
+  if (!shell) return null;
+  // "/pricing/" as well as "/pricing": trailing slashes reach middleware before
+  // Next normalises them.
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return STORE_APP_REDIRECTS[path] ?? null;
+}
+
+/** The `<html>` attribute that marks a page as running inside a store app. */
+export const NATIVE_SHELL_ATTRIBUTE = "data-native-shell";
+
+/**
+ * Runs in the root layout's `<head>`, before first paint: sets
+ * `<html data-native-shell="android|ios">` when the user agent carries the
+ * shell's tag. globals.css then hides every `.web-only` element.
+ *
+ * Why not `useNativeShell()` for this: public pages are static, so the server
+ * renders the browser version and the hook can only hide it after hydration.
+ * On a low-end phone that leaves prices on screen for seconds. The attribute
+ * is set before anything paints, and the content stays in the DOM, so the
+ * static HTML every browser gets is unchanged. `<html>` already carries
+ * `suppressHydrationWarning` (next-themes sets its class the same way).
+ *
+ * Built from SHELL_TAG so the server, the hook and this script can never
+ * disagree about what the tag looks like.
+ */
+export const NATIVE_SHELL_PREPAINT_SCRIPT = `(function(){try{var m=new RegExp(${JSON.stringify(
+  SHELL_TAG.source,
+)}).exec(navigator.userAgent);if(m)document.documentElement.setAttribute(${JSON.stringify(
+  NATIVE_SHELL_ATTRIBUTE,
+)},m[2])}catch(e){}})()`;

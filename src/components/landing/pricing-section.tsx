@@ -36,7 +36,9 @@ export function PricingSection({
   return (
     <section
       id="pricing"
-      className={cn("mx-auto max-w-[1120px] scroll-mt-20 px-6 py-16", className)}
+      // web-only: a second line behind the middleware, which already keeps the
+      // store apps off the two pages that render this (storeAppRedirectPath).
+      className={cn("web-only mx-auto max-w-[1120px] scroll-mt-20 px-6 py-16", className)}
     >
       {withHeading && (
         <div className="mx-auto mb-8 max-w-[600px] text-center">
