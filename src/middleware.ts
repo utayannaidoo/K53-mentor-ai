@@ -4,6 +4,7 @@ import { canonicalOrigin, canonicalRedirect } from "@/lib/auth/canonical-host";
 import { strandedAuthRedirect } from "@/lib/auth/stranded-callback";
 import { isProductionDeployment } from "@/lib/env";
 import { SITE_URL } from "@/lib/constants";
+import { parseNativeShell, storeAppRedirectPath } from "@/lib/native/shell";
 
 // Module scope: this runs on every page request, and neither input can change
 // without a new instance. (Both are `process.env` reads that survive into the
@@ -35,6 +36,19 @@ export async function middleware(request: NextRequest) {
   // An auth redirect Supabase bounced to the Site URL instead of our callback.
   const stranded = strandedAuthRedirect(url);
   if (stranded) return NextResponse.redirect(stranded);
+
+  // The store apps never see the pages that sell the plan (store billing
+  // rules; see storeAppRedirectPath). Before `updateSession`, so it costs no
+  // auth round-trip, and before the CDN: middleware runs ahead of the cache,
+  // which is why the static pages can stay static for browsers. A client-side
+  // <Link> navigation's RSC fetch comes through here too and follows the
+  // redirect. The user agent tag is client-supplied: this is policy, never a
+  // security boundary.
+  const appDest = storeAppRedirectPath(
+    url.pathname,
+    parseNativeShell(request.headers.get("user-agent")),
+  );
+  if (appDest) return NextResponse.redirect(new URL(appDest, url.origin));
 
   return updateSession(request);
 }

@@ -136,7 +136,7 @@ export default function ForDrivingSchoolsPage() {
             <Link href={SIGN_UP} className={cn(buttonVariants({ size: "lg" }), "press")}>
               Start free for {SCHOOL_TRIAL_DAYS} days
             </Link>
-            <Link href="#pricing" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "press")}>
+            <Link href="#pricing" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "press web-only")}>
               See pricing
             </Link>
           </div>
@@ -203,7 +203,10 @@ export default function ForDrivingSchoolsPage() {
         </section>
 
         {/* ── Pricing ──────────────────────────────────────────────────── */}
-        <section id="pricing" className="container mt-14 scroll-mt-24 sm:mt-20">
+        {/* web-only: the Android/iOS app shows no plan prices (store billing
+            rules), so this whole section is hidden there before first paint.
+            The trial button is in the hero as well. */}
+        <section id="pricing" className="web-only container mt-14 scroll-mt-24 sm:mt-20">
           <h2 className="text-center font-display text-xl font-semibold tracking-tight sm:text-2xl">
             Priced by instructors, not learners
           </h2>

@@ -432,3 +432,11 @@ html.lenis {
     scroll-behavior: auto !important;
   }
 }
+
+/* Inside the Android/iOS app (html[data-native-shell], set before first paint
+   by NATIVE_SHELL_PREPAINT_SCRIPT in the root layout): hide plan prices and
+   buy links, which store billing rules forbid there. Browsers never match.
+   !important so a utility like `flex` on the same element can't undo it. */
+html[data-native-shell] .web-only {
+  display: none !important;
+}

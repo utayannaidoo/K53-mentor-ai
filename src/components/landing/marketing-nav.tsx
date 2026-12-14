@@ -25,7 +25,9 @@ const LINKS = [
   { href: "/free-quiz", label: "Free test" },
   { href: "/road-signs", label: "Road signs" },
   { href: "/guides", label: "Guides" },
-  { href: "/pricing", label: "Pricing" },
+  // `webOnly`: the store apps never show the price list (they are redirected
+  // off /pricing), so the link is hidden there before first paint.
+  { href: "/pricing", label: "Pricing", webOnly: true },
 ];
 
 export function MarketingNav() {
@@ -95,7 +97,10 @@ export function MarketingNav() {
             <Link
               key={l.href}
               href={l.href}
-              className="whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/25"
+              className={cn(
+                "whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
+                l.webOnly && "web-only",
+              )}
             >
               {l.label}
             </Link>
@@ -152,7 +157,10 @@ export function MarketingNav() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                className={cn(
+                  "rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                  l.webOnly && "web-only",
+                )}
               >
                 {l.label}
               </Link>

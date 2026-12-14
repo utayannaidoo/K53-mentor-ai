@@ -161,8 +161,13 @@ export default function AboutPage() {
           All study material is free. The free plan shows adverts, served by Google AdSense, and
           that is what pays for it. Paid plans buy the AI tutor and remove the adverts; they do not
           unlock any extra questions. We do not sell personal information. The{" "}
-          <Link href="/privacy">privacy policy</Link> explains what we collect and why, and{" "}
-          <Link href="/pricing">pricing</Link> lists the plans.
+          <Link href="/privacy">privacy policy</Link> explains what we collect and why
+          {/* The same sentence in a browser; the Android/iOS app, which shows no
+              price list, ends it at "why." */}
+          <span className="web-only">
+            , and <Link href="/pricing">pricing</Link> lists the plans
+          </span>
+          .
         </p>
         <p>
           {APP_NAME} is independent. We are not affiliated with or endorsed by the Road Traffic
