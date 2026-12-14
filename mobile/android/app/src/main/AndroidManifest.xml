@@ -22,6 +22,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!--
+                App Links: the auth email links (confirm signup, magic link,
+                password reset, email change) open here instead of the browser,
+                so the session lands in the app. Verified against
+                https://k53mentorai.co.za/.well-known/assetlinks.json, which
+                must list the Play app-signing key. Only /auth/callback, never
+                the whole site. MainActivity re-checks every URL against
+                plugins.AppLinks in capacitor.config.js before loading it, and
+                tests/app-links.test.ts keeps this filter, that config and the
+                web route in step.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="k53mentorai.co.za" />
+                <data android:path="/auth/callback" />
+            </intent-filter>
+
         </activity>
 
         <provider

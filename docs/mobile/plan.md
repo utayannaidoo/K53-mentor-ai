@@ -16,7 +16,7 @@ Status: **phase 1 started** (December 2026). For the current state, the ordered 
 - `mobile/` is its own package, like `video/`: Node 24, Capacitor 9.1.1, with `android/` and `ios/` committed. The web app's dependencies are untouched.
 - `mobile/capacitor.config.js` sets `server.url` to `https://k53mentorai.co.za` (the canonical apex) and `appStartPath` to `/dashboard`, the same start page as the PWA manifest.
 - **The user-agent tag.** The shell appends `K53MentorApp/<SHELL_VERSION> (android|ios)` to the user agent. The web reads it in `src/lib/native/shell.ts`: on the server through `nativeShellOfRequest(req)`, and on the client through `useNativeShell()` when rendering or `currentNativeShell()` in effects and handlers. The tag is client-supplied, so it is policy, never security. `tests/native-shell.test.ts` fails if the config and the parser drift apart.
-- **`SHELL_VERSION`.** Bump it whenever the binary gains a native capability. Web deploys reach installed apps at once, but binaries update on the user's schedule. So the web must gate native features on `shell.version`, for example "offer Play Billing only when `version >= 2`".
+- **`SHELL_VERSION`.** Bump it whenever the binary gains a native capability. Web deploys reach installed apps at once, but binaries update on the user's schedule. So the web must gate native features on `shell.version`, for example "offer Play Billing only when `version >= 3`". Versions so far: 1, the shell; 2, App Links for `/auth/callback`.
 - **Android bridge.** Capacitor injects its JS bridge with `DOCUMENT_START_SCRIPT`, so page loads go straight to the network with headers, redirects, cookies and status codes intact. On WebViews without that feature, Capacitor falls back to proxying HTML through `HttpURLConnection`. That proxy drops response headers, reports every page as 200 and follows redirects silently, which breaks the Supabase auth redirects. `android.minWebViewVersion: 100` sends such devices to the error page instead.
 - **Offline.** `mobile/www/offline.html` (`server.errorPath`) covers a first launch with no network, HTTP error pages and stale WebViews. After one successful launch, the site's own service worker serves `/offline`.
 - **Preview builds.** `K53_APP_URL=https://<preview>.vercel.app npm run sync` points the app at a preview deployment.
@@ -30,6 +30,7 @@ Status: **phase 1 started** (December 2026). For the current state, the ordered 
 | Tutor cap notice | top-up button | "Daily tutor messages used for your plan.", with no price or link |
 | `AdUnit` (every ad) | unchanged | Renders nothing; the AdSense script is never requested, even during hydration (`tests/native-shell-ads.test.ts`) |
 | Login/signup | Google + email | Email only. Google blocks OAuth in embedded WebViews (`disallowed_useragent`). |
+| Auth email links (`/auth/callback`) | open in the browser | On Android (shell v2), open in the app through App Links, so the session lands in the WebView |
 
 ## Phases
 
@@ -54,7 +55,8 @@ Remaining before Play internal testing:
 
 Remaining before Play **production** review:
 - [ ] **`/pricing` and other marketing pages inside the app.** They are server-rendered with Paystack prices and buy buttons. The app starts at `/dashboard`, but marketing links can still reach them. Hide prices and CTAs in the shell, or keep navigation there out of the app.
-- [ ] **Email links.** Confirmation, reset and magic links open in the phone's browser, not the app, so the session lands in the browser. Fix this with Android App Links (`/.well-known/assetlinks.json`) and iOS Universal Links (`apple-app-site-association`), so those links open the app.
+- [x] **Email links (Android, code).** App Links for `https://k53mentorai.co.za/auth/callback` only: `/.well-known/assetlinks.json` from `ANDROID_APP_LINK_SHA256`, an `autoVerify` intent-filter, and `MainActivity` loading an allowlisted link in the WebView (`SHELL_VERSION` 2). Owner steps left: the Play app-signing SHA-256 in Vercel, and the Reset Password template on `token_hash` (handoff.md, "App Links").
+- [ ] **Email links (iOS).** Universal Links: `apple-app-site-association` is served once `IOS_APP_LINK_APP_ID` is set, and the app needs the Associated Domains entitlement. Phase 4.
 
 ### Phase 1b: Google sign-in in the app
 
@@ -64,7 +66,7 @@ Open Google OAuth in the system browser (Custom Tabs, or `ASWebAuthenticationSes
 
 **Changes billing invariant 1.** "The Paystack webhook is the only writer of paid tier" becomes "Paystack webhook **or** a verified Play purchase". Update `.claude/skills/paystack-billing` and `CLAUDE.md` in the same change, and review it as a billing change.
 
-- **Native.** Play Billing Library behind a small Capacitor plugin, or `cordova-plugin-purchase`. Bump `SHELL_VERSION` to 2. The billing page offers Play products only when `shell.platform === "android" && shell.version >= 2`.
+- **Native.** Play Billing Library behind a small Capacitor plugin, or `cordova-plugin-purchase`. Bump `SHELL_VERSION` to 3. The billing page offers Play products only when `shell.platform === "android" && shell.version >= 3`.
 - **Products.** Play subscriptions `premium` and `premium_plus`, each with monthly and annual base plans mirroring `PLANS` in `src/lib/billing/plans.ts`. The tutor top-up becomes a consumable in-app product. Pass `obfuscatedAccountId` = Supabase user id on every purchase.
 - **Server**, all new routes, with the same idempotency and fail-closed rules as the Paystack webhook:
   - `POST /api/play/verify`: purchase token → Google Play Developer API `purchases.subscriptionsv2.get` (service account), check that `obfuscatedAccountId` matches the signed-in user, acknowledge, then write `subscriptions` with `provider = 'google_play'`.

@@ -42,6 +42,9 @@ const OTP_TYPES = new Set<EmailOtpType>([
   "email",
 ]);
 
+/** Where a verified recovery link goes: the set-a-new-password form. */
+const RESET_PASSWORD_FORM = "/reset-password/update";
+
 /**
  * Lands every Supabase auth redirect — email confirmation, password recovery,
  * magic link, OAuth — and forwards the user on with a session.
@@ -92,8 +95,16 @@ export async function GET(request: Request) {
   if (tokenHash && type && OTP_TYPES.has(type)) {
     const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
+      // A recovery link exists to set a new password, so it always lands on
+      // the form, whatever `next` says. A template that drops or mistypes
+      // `next` must not leave someone signed in without the password they came
+      // to change. This is the path the Reset Password template takes once it
+      // uses token_hash, which is what lets a reset link open in the store app
+      // (docs/ops/supabase-auth-setup.md §3).
+      if (type === "recovery") return NextResponse.redirect(`${origin}${RESET_PASSWORD_FORM}`);
       // Confirming a signup is the one moment we know an account is new.
-      // Recovery and email_change land here too and must not trigger it.
+      // email_change lands here too; welcomeIfNew's age check and ledger keep
+      // that harmless.
       const user = data.user;
       if (user) after(() => welcomeIfNew(user));
       return NextResponse.redirect(`${origin}${safeNext}`);

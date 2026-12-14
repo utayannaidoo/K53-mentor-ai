@@ -1,6 +1,6 @@
 # Mobile apps — handoff
 
-Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisions and why. This doc covers where things stand, what's left in order, and what earlier sessions learned the hard way.
+Last updated: 14 December 2026 (items 6 and 7 merged in #142 and #143). Read `docs/mobile/plan.md` first for the decisions and why. This doc covers where things stand, what's left in order, and what earlier sessions learned the hard way.
 
 ## Where things stand
 
@@ -43,7 +43,7 @@ Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisio
 
 ### B. Before Play production review
 
-6. ✅ **Marketing pages inside the app** *(branch `claude/mobile-pricing-gating`)*. The app now sees no plan prices and no links to buy on the website. Browsers see exactly what they did, and every page stays static (`○`). There are two mechanisms, both in `src/lib/native/shell.ts`:
+6. ✅ **Marketing pages inside the app** *(merged in [#142](https://github.com/utayannaidoo/K53-mentor-ai/pull/142))*. The app now sees no plan prices and no links to buy on the website. Browsers see exactly what they did, and every page stays static (`○`). There are two mechanisms, both in `src/lib/native/shell.ts`:
    - **Middleware redirect** for the pages that exist to sell the plan. `storeAppRedirectPath` sends `/` to `/dashboard` and `/pricing` to `/account/billing`. It runs after the canonical-host and stranded-auth redirects and before `updateSession`, so it costs no auth round-trip. Client-side `<Link>` navigations and prefetches are RSC fetches that pass through middleware too; the router follows the 307. This was verified with Playwright both with the service worker blocked (the 307 is visible) and with it allowed (the SW follows the redirect itself, with the same result).
    - **Pre-paint `web-only` class** for incidental text on pages the app does show. An inline script at the top of the root layout's `<head>` sets `<html data-native-shell="android|ios">`, and globals.css hides `.web-only`. It was chosen over a `useNativeShell()` island because an island only hides after hydration, which can take seconds on a low-end phone. It's applied to: the nav and footer "Pricing", "Driver's licence prep", `/#features`, `/#faq` and `/#how` links; the school plan prices and "See pricing" on `/for-driving-schools`; the "pricing lists the plans" clause on `/about`; `PricingSection` (as a second line behind the redirect); and the `AdUnit` slot, whose server-rendered "Remove ads" link used to show until hydration.
    - **Audited, and left as they are:** the guides, `/k53-questions`, `/road-signs`, `/free-quiz`, `/contact` and `/sources`, which have no prices or plan CTAs. `/terms`, `/refunds` and `/privacy` describe paid plans and Paystack in legal terms, with no amounts and no buy links. `llms.txt` and `sitemap.ts` are web-only. After signup, `/signup?plan=…` leads to `/account/billing?buy=…`, whose auto-checkout was already blocked in the app.
@@ -52,9 +52,15 @@ Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisio
      - Once deployed, confirm on a Vercel preview that the app user agent on `/pricing` gets a 307 rather than a CDN-cached 200. Next runs middleware ahead of its static cache, and `next start` showed exactly that, but it hasn't been observed on Vercel.
      - An app installed before this change may hold a SW-cached `/` or `/pricing`, served only offline. It ages out with the next SW `VERSION` bump.
      - The footer's "Secure payments" badge still shows in the app. It's a trust line, not a price or a CTA.
-7. **Email links open the app.** Confirmation, reset and magic links currently open in the phone's browser, so the session lands there, not in the app.
-   - Android: add App Links by serving `/.well-known/assetlinks.json` with the **Play app-signing key's** SHA-256, which you copy from Play Console after the first upload, not the upload key. Add the `intent-filter` in `AndroidManifest.xml`.
-   - iOS: Universal Links, later.
+7. **Email links open the app** *(code merged in [#143](https://github.com/utayannaidoo/K53-mentor-ai/pull/143); your steps are in [App Links](#app-links))*. Every auth email links to `https://k53mentorai.co.za/auth/callback?token_hash=…`, and on Android that URL now opens the app, which loads it in the WebView so the session lands there.
+   - **The site.** `/.well-known/assetlinks.json` (`src/app/.well-known/assetlinks.json/route.ts`, logic in `src/lib/native/app-links.ts`) lists the certificate fingerprints in the Vercel env var `ANDROID_APP_LINK_SHA256`, comma-separated. It validates each one (32 colon-separated hex bytes, uppercased), drops bad entries, and serves `[]` when the variable is unset, so both modes keep working. The middleware matcher skips `/.well-known/`, so verifiers get a plain 200 with no redirect.
+   - **The manifest.** One `autoVerify` intent-filter: `https`, host `k53mentorai.co.za`, exact path `/auth/callback`. Nothing wider, so other links to the site still open the browser.
+   - **`MainActivity`.** On the launch intent and on `onNewIntent`, it loads the link in the bridge WebView only if the scheme is `https`, the host is the configured one *and* the host the WebView serves, there is no port or user info, and the path is exactly one of `plugins.AppLinks.paths` in `capacitor.config.js`. The URL is rebuilt from those checked parts. It ignores replays: reopening from recents and restoring after process death both re-deliver the launch intent, and a spent one-time link would land on "link expired". No new dependency (no `@capacitor/app`).
+   - **`SHELL_VERSION` is now 2** (App Links). Play Billing becomes 3.
+   - **Password reset.** `/auth/callback` now sends a verified `type=recovery` token to `/reset-password/update` whatever `next` says. That makes the `token_hash` reset template safe; the template edit is yours. Until then the reset email still opens in the browser.
+   - **Debug keystore.** Decision: commit one. `mobile/android/app/debug.keystore` (alias `androiddebugkey`, password `android`) signs debug builds only. Before this, every CI run made a fresh debug key, so `adb install -r` of a newer APK failed with a signature mismatch and testers had to uninstall, losing the signed-in session. The key is public on purpose, so its fingerprint must never be in production's `assetlinks.json`: any sideloaded app with our package name signed with it would verify and receive the one-time tokens. `app-links.ts` drops it even if someone adds it to the env var, and the mobile workflow checks that the debug APK's signer matches that constant. To test App Links on a debug build, approve the domain by hand (see [App Links](#app-links)).
+   - **iOS.** Universal Links need the Apple Team ID. `/.well-known/apple-app-site-association` exists but answers 404 until `IOS_APP_LINK_APP_ID` (`TEAMID.za.co.k53mentorai.app`) is set, and the iOS app also needs the Associated Domains entitlement (`applinks:k53mentorai.co.za`). Phase 4.
+   - Tests: `tests/app-links.test.ts` (route with the variable set, unset and malformed; the debug key; the Apple placeholder; config, manifest, `MainActivity` and the site agreeing), `tests/auth-callback-recovery.test.ts`, and the `/.well-known/` case in `tests/middleware-matcher.test.ts`. Each guard was mutation-checked. The Java allowlist is pinned by string checks only: there is no Android unit-test runner here, so its behaviour is covered by device check 11.
 8. **Store listing.**
    - Data safety form. Declare at least: account email and name (Supabase), study progress, analytics (PostHog, Vercel), and tutor messages sent to the AI providers (DeepSeek, Anthropic, OpenAI). Check against `/privacy`.
    - Content rating.
@@ -69,7 +75,7 @@ Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisio
     - A Google Cloud service account with Play Developer API access.
     - A Pub/Sub topic for real-time notifications.
     - A billing review. This rewrites billing invariant 1, so update `.claude/skills/paystack-billing` and `CLAUDE.md` in the same change.
-    - Bump `SHELL_VERSION` to 2 and gate on it.
+    - Bump `SHELL_VERSION` to 3 (2 is App Links) and gate on it.
 11. **Phase 3: ads in the app.** AdMob, or Google's WebView API for Ads, for free users only.
 12. **Phase 4: iOS.** Needs a Mac or macOS CI and the Apple Developer Program. You also need to choose between Apple payments and no AI features in the iOS app (plan.md, phase 4).
 
@@ -80,6 +86,8 @@ Last updated: 13 December 2026. Read `docs/mobile/plan.md` first for the decisio
 | Confirm the app ID `za.co.k53mentorai.app`; it is permanent after the first upload | 4 |
 | Create the upload keystore and add the four GitHub secrets ([Release signing](#release-signing)) | 2, 4 |
 | Create the Play Console developer account | 4 |
+| After the first Play upload: put the app-signing SHA-256 in Vercel's `ANDROID_APP_LINK_SHA256` and redeploy ([App Links](#app-links)) | 7 |
+| Change the Supabase **Reset Password** template to `token_hash` ([App Links](#app-links)) | 7 |
 | Decide whether Play prices match web prices | 10 |
 | Decide iOS: Apple payments or no AI features | 12 |
 | *(Optional)* Allow `dl.google.com` in the Claude cloud environment so sessions can build the APK locally instead of waiting on CI | speed |
@@ -128,7 +136,40 @@ Do this on your own computer, once. Never commit the keystore, and never paste i
 - If the workflow is renamed or recreated, its run number restarts. Raise the offset in the workflow, or pass `version_code` by hand above the last code on Play.
 - `versionName` is the tag (`android-v1.2.0` gives `1.2.0`) or the `version_name` input, and defaults to `1.0.<run>`.
 
-**App Links (item 7).** `assetlinks.json` must list the SHA-256 of the Play **app-signing** key. Get it from **Play Console → Test and release → App integrity → App signing**. Don't use the upload key's fingerprint from the workflow summary: Play re-signs every install with the app-signing key, so App Links would never verify.
+## App Links
+
+Item 7. Three steps, in this order.
+
+1. **Fingerprints into Vercel** (after the first Play upload, item 4).
+   - Go to **Play Console → Test and release → App integrity → App signing** and copy the **App signing key certificate** SHA-256. It looks like `AB:CD:…`, 32 pairs. Don't use only the upload key's fingerprint from the workflow summary: Play re-signs every install with the app-signing key, so App Links would never verify.
+   - Optionally add the upload key's SHA-256 after a comma. That verifies APKs you sign yourself with the upload key, outside Play.
+   - Never add the debug key (`04:4C:40:82:…:C2:09`). The site drops it anyway.
+   - In Vercel → the project → **Settings → Environment Variables**, set `ANDROID_APP_LINK_SHA256` for **Production** to `<app-signing SHA-256>` or `<app-signing SHA-256>,<upload SHA-256>`. Redeploy production; Vercel only applies env changes to new deployments.
+   - Check it: `curl -i https://k53mentorai.co.za/.well-known/assetlinks.json`. Expect `HTTP/2 200`, `content-type: application/json`, no `location` header, and your fingerprint under `sha256_cert_fingerprints`. Google's checker should say it's valid: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://k53mentorai.co.za&relation=delegate_permission/common.handle_all_urls`.
+2. **Reset Password template** (Supabase dashboard → **Authentication → Emails → Templates → Reset Password**; custom SMTP is already on). Replace the `{{ .ConfirmationURL }}` link with:
+   ```html
+   <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password%2Fupdate">
+     Reset your password
+   </a>
+   ```
+   Keep the rest of the template. Save, reload the page and check it stuck. Then test on the website: request a reset, open the email **on a different device**, and expect the "Set a new password" form and a working update. The other three templates are already `token_hash` and need no change. Why this is safe now: [`supabase-auth-setup.md`](../ops/supabase-auth-setup.md) §3.
+3. **Check verification on a phone** with a Play-installed build (internal testing), over `adb`:
+   ```bash
+   adb shell pm get-app-links za.co.k53mentorai.app
+   ```
+   Expect `k53mentorai.co.za: verified`. Android verifies at install, so after fixing the site, force a re-check:
+   ```bash
+   adb shell pm verify-app-links --re-verify za.co.k53mentorai.app
+   adb shell pm get-app-links za.co.k53mentorai.app
+   ```
+   `legacy_failure` or `none` means the site's file or fingerprint is wrong. Test a link without email: `adb shell am start -a android.intent.action.VIEW -d "https://k53mentorai.co.za/auth/callback" za.co.k53mentorai.app`. It should open the app on the login page with "couldn't finish that sign-in".
+
+**Debug builds** (the CI APK) aren't signed with a key `assetlinks.json` lists, so they never auto-verify. On Android 12+ approve the domain by hand for testing:
+```bash
+adb shell pm set-app-links-user-selection --user cur --package za.co.k53mentorai.app true k53mentorai.co.za
+adb shell pm get-app-links --user cur za.co.k53mentorai.app   # expect "User-selected: … selected"
+```
+Or on the phone: **Settings → Apps → K53 Mentor → Open by default → Add link → k53mentorai.co.za**.
 
 ## Device test script
 
@@ -167,7 +208,7 @@ Item 3. It takes about 30–40 minutes on one Android phone. Run the checks in o
    - **Expect** no "Continue with Google" button.
    - **Expect** the security check (Turnstile) to load and pass.
    - **Expect** the "check your inbox" panel, and the email to arrive.
-   - Tap the link. It opens in the phone's browser; that's known gap item 7, not a failure. Then come back to the app.
+   - Tap the link. Until App Links are set up ([App Links](#app-links)), it opens in the phone's browser, which is known gap item 7, not a failure; come back to the app. Once they are, check 11 covers it.
 5. **Sign in and out.** Sign in with the new account.
    - **Expect** the onboarding or the dashboard.
    - Sign out from Account. **Expect** the login page.
@@ -193,11 +234,17 @@ Item 3. It takes about 30–40 minutes on one Android phone. Run the checks in o
     - **Expect** the tutor to answer a question.
     - **Expect** no ads anywhere.
     - On Billing, **expect** the plan name and **Cancel plan**, with no **Update card** and no **Resume**. **Don't press Cancel.**
+11. **Email links open the app** (item 7). Needs a build from this change (`K53MentorApp/2`). Before you start, either install from Play internal testing after the [App Links](#app-links) steps, or approve the domain by hand for a debug build (same section). Run `adb shell pm get-app-links za.co.k53mentorai.app` and note the state.
+    - Sign out. Tap **Forgot password**, enter the account's email, send. Then press Home (leave the app running) and open the email on the same phone.
+    - **Expect** tapping the link to switch to the K53 Mentor app (no browser, no "Open with" chooser) on "Set a new password". Set one, and **expect** "Password updated" then the dashboard. *Blocked* until the Reset Password template change.
+    - Sign out and create a second account with another address you can read on the phone. When the "check your inbox" panel shows, swipe the app away from recents. With the app **closed**, tap the confirmation link. **Expect** the app to start and land signed in on onboarding or the dashboard, not signed out on `/login`.
+    - Swipe the app away and reopen it from the launcher icon. **Expect** still signed in, and no "link expired" message.
+    - **Fail** if a link to any other page of the site (for example `https://k53mentorai.co.za/pricing` from an email or chat) opens the app instead of the browser.
 
 ### Not failures (known and tracked)
 
 - The Free card lists "Shows ads" although the app shows none (accepted until phase 3).
-- Email links open in the browser (item 7).
+- Email links open in the browser on an APK older than this change, or before the [App Links](#app-links) owner steps.
 - There's no Google sign-in (phase 1b).
 
 ### Results
@@ -216,6 +263,7 @@ Device: _model_ · Android _version_ · WebView _version_ · tested _date_ by _n
 | 8 | Offline after a normal launch | | |
 | 9 | Free account | | |
 | 10 | Paid account | | |
+| 11 | Email links open the app | | |
 
 For a failure, add a screenshot (power + volume down), what you tapped and what you expected. A failure in checks 9 or 10 is a store-policy problem, so fix it before Play.
 
@@ -233,6 +281,9 @@ For a failure, add a screenshot (power + volume down), what you tapped and what 
 - **Component tests work now.** `vitest.config.ts` compiles JSX (`oxc.jsx`), so a `.test.ts` file can render a component under `// @vitest-environment jsdom`.
 - **One mark, one renderer.** The brand mark is `public/favicon.svg`: a mint gradient tile, white legs and blue dashes. `scripts/brand-mark.mjs` copies its geometry and draws every PNG of it: `scripts/gen-icons.mjs` for the web, `mobile/scripts/gen-native-assets.mjs` for the apps. If the svg changes, change brand-mark.mjs and rerun both. `gen-icons.mjs` used to draw an older route-green mark; the committed PNGs had been made separately.
 - **The dark splash is followed by a cream WebView.** The `-night` splash is dark, but `backgroundColor` in `capacitor.config.js` is one colour (cream). In dark mode, a launch goes dark splash → cream → dark page. Fixing it means the WebView background following the system theme natively (in `MainActivity`), which is a binary change.
+- **App Links verify at install, not at launch.** Android fetches `assetlinks.json` when the app is installed or updated. If the file was wrong then, fixing the site doesn't help that install until `pm verify-app-links --re-verify` or a reinstall.
+- **A link only reaches the app when it starts on our domain.** `{{ .ConfirmationURL }}` links start on `*.supabase.co` and redirect, and Android won't hand a redirect inside the browser to an app. That's why every email template has to link to `{{ .SiteURL }}/auth/callback` directly.
+- **Capacitor doesn't load an App Link itself.** `BridgeActivity` only passes intents to plugins, so without `MainActivity`'s handler the app would open on `/dashboard` and drop the link. `BridgeActivity.load()` calls `onNewIntent(getIntent())` right after creating the bridge, which is how the launch intent reaches the same handler.
 - **Hiding prices: redirect or `web-only`, never a hook.** Public pages are static, so `useNativeShell()` can only hide something after hydration, and the app would show it until then. Mark incidental price or buy text `web-only` (hidden before first paint), and add a whole sales page to `storeAppRedirectPath`. React splits `R{price}` into separate text nodes (`R<!-- -->199`), so a test that looks for prices node by node finds none. `visibleInApp` in the marketing test reads the text of the whole tree instead.
 - **A known copy gap.** In the app, the Free plan card lists "Shows ads" although the app shows none until phase 3. This was accepted rather than filtering plan copy by string.
 

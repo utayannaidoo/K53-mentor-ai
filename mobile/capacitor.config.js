@@ -22,7 +22,23 @@ const path = require("node:path");
  * agent: `K53MentorApp/<version> (<platform>)`, parsed by
  * src/lib/native/shell.ts — keep the two formats in step.
  */
-const SHELL_VERSION = 1;
+const SHELL_VERSION = 2;
+
+/**
+ * Android App Links: the email links the app opens instead of the browser
+ * (confirmation, magic link, password reset; all go through /auth/callback).
+ * MainActivity reads this as its allowlist and loads nothing else from an
+ * intent. The intent-filter in AndroidManifest.xml must list the same host and
+ * paths, and src/lib/native/app-links.ts serves the matching assetlinks.json;
+ * tests/app-links.test.ts checks all three. Host is the production apex even in
+ * a preview build: that is the domain the emails link to and the only one the
+ * manifest claims, and MainActivity ignores a link whose host isn't the one the
+ * WebView loads.
+ */
+const APP_LINKS = {
+  host: "k53mentorai.co.za",
+  paths: ["/auth/callback"],
+};
 
 /**
  * The canonical host. Not `www.`: the site redirects every other host to the
@@ -80,6 +96,11 @@ const config = {
   },
   ios: {
     appendUserAgent: `K53MentorApp/${SHELL_VERSION} (ios)`,
+  },
+  plugins: {
+    // Not a Capacitor plugin: app config that MainActivity reads through
+    // bridge.getConfig().getPluginConfiguration("AppLinks").
+    AppLinks: APP_LINKS,
   },
 };
 
