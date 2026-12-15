@@ -23,6 +23,11 @@ export function refundDb(initial: Record<string, Row[]> = {}) {
         in(k: string, v: unknown[]) { filters.push(r => v.includes(r[k])); return q; },
         gte(k: string, v: string) { filters.push(r => String(r[k]) >= v); return q; },
         lte(k: string, v: string) { filters.push(r => String(r[k]) <= v); return q; },
+        lt(k: string, v: string) { filters.push(r => r[k] != null && String(r[k]) < v); return q; },
+        not(k: string, operator: string, v: unknown) {
+          if (operator !== "is") throw new Error(`refundDb: not(${operator}) unsupported`);
+          filters.push(r => (r[k] ?? null) !== v); return q;
+        },
         like(k: string, pattern: string) {
           const source = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".");
           const re = new RegExp(`^${source}$`);

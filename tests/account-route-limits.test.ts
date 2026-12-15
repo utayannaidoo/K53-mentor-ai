@@ -1,5 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+// after() needs a request scope; the analytics clean-up it schedules has its own tests.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: vi.fn(),
+}));
+
 /**
  * The account-management routes used to share exactly one bucket — the per-IP
  * `limitCheckout`. That is the wrong axis: cancelling, deleting and claiming a

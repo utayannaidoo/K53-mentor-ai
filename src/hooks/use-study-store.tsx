@@ -362,6 +362,13 @@ export function StudyStoreProvider({ children }: { children: React.ReactNode }) 
     return () => {
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", onVisibility);
+      // The provider lives in the (app) layout, so leaving for a page outside
+      // it (/, /login, /delete-account) unmounts it, and that cancels the
+      // debounced save above. Without this, deleting the account or signing
+      // out and being sent to / left the old state in localStorage: the demo
+      // "account" came straight back, and a deleted account's history stayed
+      // on the device until an app page was next opened.
+      flush();
     };
   }, []);
 

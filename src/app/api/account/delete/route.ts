@@ -2,13 +2,104 @@ import { isPaystackConfigured, isSupabaseConfigured, supabaseConfig } from "@/li
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACCOUNT_DAILY_LIMIT, clientIp, limitCheckout, limitUserDaily } from "@/lib/ai/rate-limit";
-import { refundTransaction } from "@/lib/paystack/client";
 import { disableActiveSubscriptions, refundEligible } from "@/lib/billing/subscription-cancel";
+import { processRefund, queuePendingRefund } from "@/lib/billing/refund-lifecycle";
+import { flushBillingEmails, notifyRefundOperator } from "@/lib/billing/refund-notifications";
+import { forgetAnalyticsPerson } from "@/lib/analytics-server";
+import { after } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { verifyDeletionCode } from "@/lib/account/deletion-code";
 import { forgetPlanLead } from "@/lib/leads/plan-lead-store";
 import { ownedSchool } from "@/lib/schools/ownership";
 
 export const runtime = "nodejs";
+// The money-back refund runs inline (processRefund: a verify, a history read,
+// at most one POST). Matches the cancel route, and SUBMITTING_STALE_MS.
+export const maxDuration = 120;
+
+/**
+ * Claim the money-back guarantee on `reference` and record the refund as owed,
+ * BEFORE Paystack is asked to move any money — the same order as
+ * /api/billing/cancel (refund-lifecycle.ts, rule 1). Then make one attempt.
+ *
+ * Returns false only when nothing durable could be written: the caller must
+ * then keep the account, because deleting it would leave a refund nobody knows
+ * is owed. Any later failure — Paystack refusing ("insufficient balance"),
+ * timing out, or throwing — leaves the row queued or parked for the refund
+ * cron and support, and the account is deleted anyway. The row outlives the
+ * user (0047: ON DELETE SET NULL) and is paid by its transaction reference.
+ */
+async function recordDeletionRefund(
+  admin: SupabaseClient,
+  user: { id: string; email?: string | null },
+  reference: string,
+): Promise<boolean> {
+  // Written before the claim, as the cancel route does: the refund cron's
+  // interrupted-claim sweep starts from this notice if we die mid-way.
+  await notifyRefundOperator(admin, {
+    reference,
+    userId: user.id,
+    userEmail: user.email ?? undefined,
+    kind: "requested",
+    detail:
+      "The learner deleted their account inside the money-back window. Refund completion will be confirmed separately.",
+  }).catch((err) => console.error("account/delete: refund request notice not recorded", err));
+
+  // Atomic, so a double-submitted deletion (or a cancel racing it) refunds once.
+  const claimed = await admin
+    .from("subscriptions")
+    .update({ money_back_used: true })
+    .eq("user_id", user.id)
+    .eq("last_charge_reference", reference)
+    .eq("money_back_used", false)
+    .select("user_id");
+  if (claimed.error) {
+    console.error("account/delete: could not claim the refund", claimed.error.message);
+    return false;
+  }
+  // Lost the race: the request that won owns this refund and its row.
+  if (!claimed.data?.length) return true;
+
+  const queued = await queuePendingRefund(admin, { userId: user.id, reference });
+  if (!queued.ok) {
+    // No row means no refund may be attempted, and none would survive the
+    // deletion. Release the claim so the learner's retry can make it.
+    await admin
+      .from("subscriptions")
+      .update({ money_back_used: false })
+      .eq("user_id", user.id)
+      .eq("last_charge_reference", reference);
+    return false;
+  }
+  try {
+    // A refusal or uncertain outcome is recorded on the row and alerted to
+    // support inside processRefund; the cron carries it on from there.
+    await processRefund(admin, reference);
+  } catch (err) {
+    console.error("account/delete: refund attempt failed; queued for the refund cron", err);
+  }
+  await flushBillingEmails(admin, 4, { prefix: `refund-${reference}-` }).catch((err) =>
+    console.error("account/delete: refund notices pending", err),
+  );
+  return true;
+}
+
+/**
+ * Copy the learner's email onto every refund still owed to them, so the
+ * receipt can reach them once the account (and its profile) are gone. Only
+ * owed rows get it, and 0047's trigger clears it when each is settled.
+ * Best-effort: a missing receipt must not block erasure, and the refund itself
+ * is paid by reference whether or not this lands.
+ */
+async function keepReceiptAddress(admin: SupabaseClient, user: { id: string; email?: string | null }) {
+  if (!user.email) return;
+  const { error } = await admin
+    .from("pending_refunds")
+    .update({ receipt_email: user.email })
+    .eq("user_id", user.id)
+    .neq("status", "refunded");
+  if (error) console.error("account/delete: refund receipt address not kept", error.message);
+}
 
 /**
  * Verify a password out of band via GoTrue's password grant, WITHOUT touching
@@ -128,7 +219,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "owns_school", school: school.name }, { status: 409 });
   }
 
-  // ── 3. Cancel any live subscription, then (best-effort) refund ──────────────
+  // ── 3. Cancel any live subscription, then record and attempt the refund ────
   const { data } = await supabase
     .from("subscriptions")
     .select("tier, provider_customer_id, last_charge_reference, paid_at, money_back_used")
@@ -155,29 +246,26 @@ export async function POST(req: Request) {
       return Response.json({ error: "subscription_cancel_failed" }, { status: 502 });
     }
 
+    const reference = sub?.last_charge_reference ?? null;
     if (
+      reference &&
       refundEligible({
         tier: sub?.tier ?? null,
-        lastChargeReference: sub?.last_charge_reference ?? null,
+        lastChargeReference: reference,
         paidAt: sub?.paid_at ?? null,
         moneyBackUsed: sub?.money_back_used ?? null,
       }) &&
-      sub?.last_charge_reference
+      !(await recordDeletionRefund(admin, user, reference))
     ) {
-      try {
-        await refundTransaction(sub.last_charge_reference);
-        // Latch the refund on the row BEFORE deleting, so if the delete below
-        // fails and the request is retried, the refund can't be issued twice.
-        await admin
-          .from("subscriptions")
-          .update({ money_back_used: true, status: "canceled", tier: "free" })
-          .eq("user_id", user.id);
-      } catch (err) {
-        // Billing is already stopped; a refund hiccup must not block erasure.
-        console.error("account/delete: refund error", err);
-      }
+      // Billing is stopped, but the refund owed is recorded nowhere. Keep the
+      // account so the retry can record it; nothing has been refunded yet.
+      return Response.json({ error: "refund_record_failed" }, { status: 502 });
     }
   }
+
+  // A refund still owed (just queued above, or queued earlier by a
+  // cancellation) survives the deletion unlinked. Keep where its receipt goes.
+  await keepReceiptAddress(admin, user);
 
   // ── 4. Erase ────────────────────────────────────────────────────────────────
   const { error } = await admin.auth.admin.deleteUser(user.id);
@@ -190,6 +278,11 @@ export async function POST(req: Request) {
   // when the auth user goes. An address captured before this person made an
   // account would have outlived the account itself.
   if (user.email) await forgetPlanLead(user.email);
+
+  // Product analytics are keyed by the user's id. Delete the PostHog person and
+  // its events after the response: a no-op without the optional keys, and it
+  // never throws, so it can neither block nor fail the deletion.
+  after(() => forgetAnalyticsPerson(user.id));
 
   return Response.json({ ok: true });
 }

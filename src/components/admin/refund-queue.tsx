@@ -56,7 +56,7 @@ export function RefundQueue({ open, settled }: { open: AdminRefundRow[]; settled
             {settled.map((row) => (
               <div key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{row.name || row.email || row.user_id}</p>
+                  <p className="truncate font-medium">{learnerLabel(row)}</p>
                   <p className="text-2xs text-muted-foreground">{row.transaction_reference}</p>
                 </div>
                 <p className="break-words text-2xs text-muted-foreground">
@@ -72,6 +72,11 @@ export function RefundQueue({ open, settled }: { open: AdminRefundRow[]; settled
       )}
     </div>
   );
+}
+
+/** The learner's name, else email, else id; a deleted account says so instead of a blank. */
+function learnerLabel(row: AdminRefundRow) {
+  return row.name || row.email || row.user_id || "Deleted account";
 }
 
 function OpenRefund({ row }: { row: AdminRefundRow }) {
@@ -94,9 +99,10 @@ function OpenRefund({ row }: { row: AdminRefundRow }) {
     <Card className={cn(glass, "space-y-4 p-5")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="break-words font-display text-base font-semibold">{row.name || row.email || row.user_id}</p>
+          <p className="break-words font-display text-base font-semibold">{learnerLabel(row)}</p>
           <p className="mt-1 break-words text-2xs text-muted-foreground">
-            {row.email ?? "no email on file"} · {row.transaction_reference} · cancelled{" "}
+            {row.email ?? "no email on file"}
+            {row.accountDeleted ? " · account deleted, refund still owed" : ""} · {row.transaction_reference} · cancelled{" "}
             {new Date(row.created_at).toLocaleDateString("en-ZA")}
           </p>
         </div>

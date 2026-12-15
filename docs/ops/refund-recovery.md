@@ -24,6 +24,10 @@ before any further payment. Processing is never treated as refunded. A
 cancellation that claimed the guarantee but died before writing its row is
 found from its "Refund requested" notice and appears as needs_attention.
 
+## A refund for a deleted account
+
+A learner can delete their account while a refund is still owed. The row stays (0047), with `user_id` null, and `/admin/refunds` shows it as **Deleted account**. Every step below works the same way, because everything runs off the transaction reference. For an EFT, the learner's address is on the row (`receipt_email`) until the row is settled. Then 0047's trigger clears it, so record the repayment only after you've used the address. There is no subscription left to downgrade.
+
 ## 1. Check Paystack first (read-only)
 
 With the correct account key in the environment (or local .env.local), run:

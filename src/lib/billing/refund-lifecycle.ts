@@ -47,7 +47,8 @@ const MAX_ROWS_PER_PASS = 20;
 export type RefundStatus = "queued" | "submitting" | "processing" | "needs_attention" | "refunded" | "failed";
 export interface PendingRefundRow {
   id: string;
-  user_id: string;
+  /** Null once the learner's account is deleted (0047): the refund is still owed and paid by reference. */
+  user_id: string | null;
   transaction_reference: string;
   status: RefundStatus;
   attempts: number;
@@ -55,8 +56,48 @@ export interface PendingRefundRow {
   provider_refund_id: number | null;
   updated_at: string;
   manual_reference?: string | null;
+  /**
+   * Receipt address for a row whose account is being or has been deleted.
+   * Copied by the delete route while the refund is owed; 0047's trigger clears
+   * it in the write that settles the row.
+   */
+  receipt_email?: string | null;
 }
 type Admin = SupabaseClient;
+
+/** Who a refund receipt goes to, and whether they still have an account to go back to. */
+export interface RefundRecipient {
+  email: string | null;
+  firstName: string;
+  accountDeleted: boolean;
+}
+
+/**
+ * The learner's receipt address: their profile while the account exists, the
+ * row's own snapshot once it doesn't. An unlinked row is never looked up in
+ * profiles (`id = null` matches nothing and costs a query). THROWS on a profile
+ * read error, so a completion is retried rather than silently sent nowhere.
+ */
+export async function refundRecipient(admin: Admin, row: PendingRefundRow): Promise<RefundRecipient> {
+  if (!row.user_id) {
+    return { email: row.receipt_email ?? null, firstName: "", accountDeleted: true };
+  }
+  const { data: profile, error } = await admin
+    .from("profiles")
+    .select("email,full_name")
+    .eq("id", row.user_id)
+    .maybeSingle();
+  if (error) throw new Error(`Refund receipt lookup failed: ${error.message}`);
+  // A linked row always has its profile: both go in the same delete (the
+  // profile cascades, this row's user_id is set null). A snapshot left on a
+  // linked row by a deletion that then failed is ignored; the account lives.
+  const found = profile as { email?: string | null; full_name?: string | null } | null;
+  return {
+    email: found?.email ?? null,
+    firstName: (found?.full_name ?? "").trim().split(/\s+/)[0] ?? "",
+    accountDeleted: false,
+  };
+}
 
 async function readRefund(admin: Admin, reference: string) {
   const { data, error } = await admin
@@ -102,7 +143,7 @@ async function attention(
 ) {
   await notifyRefundOperator(admin, {
     reference: row.transaction_reference,
-    userId: row.user_id,
+    userId: row.user_id ?? undefined,
     kind: "attention",
     detail,
   });
@@ -171,29 +212,29 @@ export async function completeRefund(
   }
   await notifyRefundOperator(admin, {
     reference,
-    userId: row?.user_id,
+    userId: row?.user_id ?? undefined,
     kind: "processed",
-    detail: "Paystack confirmed processing is complete. Bank clearance may still take 5–10 business days.",
+    detail:
+      "Paystack confirmed processing is complete. Bank clearance may still take 5–10 business days." +
+      (row && !row.user_id ? " The learner has since deleted their account." : ""),
   });
 
   // A refund issued outside the queue (the Paystack dashboard) has no row and
   // no learner to email from here; the downgrade above is all it needs.
   if (!row) return;
-  const { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select("email,full_name")
-    .eq("id", row.user_id)
-    .maybeSingle();
-  if (profileError) throw new Error(`Refund receipt lookup failed: ${profileError.message}`);
-  if (profile?.email) {
+  const recipient = await refundRecipient(admin, row);
+  if (recipient.email) {
     await queueBillingEmail(admin, `refund-${reference}-customer-processed`, {
-      to: profile.email,
+      to: recipient.email,
       ...buildRefundProcessedEmail({
-        firstName: (profile.full_name ?? "").trim().split(/\s+/)[0],
+        firstName: recipient.firstName,
         amountZar: amountCents == null ? null : amountCents / 100,
+        accountDeleted: recipient.accountDeleted,
       }),
     });
   }
+  // Settling the row also clears receipt_email (0047's trigger). The receipt
+  // above already carries the address, in an outbox the refund cron purges.
   const now = new Date().toISOString();
   const { error: writeError } = await admin
     .from("pending_refunds")
@@ -330,7 +371,7 @@ export async function processRefund(
     const noFunds =
       err instanceof PaystackError && err.httpStatus >= 400 && err.httpStatus < 500 && /insufficient balance/i.test(detail);
     if (!submitted || noFunds) {
-      await notifyRefundOperator(admin, { reference, userId: row.user_id, kind: "attention", detail });
+      await notifyRefundOperator(admin, { reference, userId: row.user_id ?? undefined, kind: "attention", detail });
       const { error: retryError } = await admin
         .from("pending_refunds")
         .update({ status: "queued", last_error: detail.slice(0, 500), updated_at: new Date().toISOString() })
@@ -412,7 +453,7 @@ export async function applyRefundEvent(
 }
 
 /** How far back the sweep looks for a cancellation that died mid-claim. Days of missed cron runs, not weeks. */
-const RECOVERY_LOOKBACK_MS = 14 * 86_400_000;
+export const RECOVERY_LOOKBACK_MS = 14 * 86_400_000;
 /** Younger requests may still be inside their own cancel request (maxDuration 120s). */
 const RECOVERY_SETTLE_MS = 10 * 60_000;
 
