@@ -48,5 +48,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/privacy", 0.2),
     page("/terms", 0.2),
     page("/refunds", 0.2),
+    page("/delete-account", 0.2),
   ];
 }
