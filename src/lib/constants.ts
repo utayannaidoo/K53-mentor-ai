@@ -98,6 +98,14 @@ export const SECTION_LABEL: Record<ExamSection, string> = {
 export const SUPPORT_EMAIL = "support@k53mentorai.co.za";
 
 /**
+ * The independence line, shown inside the app (Account → Help & support), so a
+ * learner never takes the app for a government service. Google Play's
+ * government-impersonation guidance wants it visible to users.
+ */
+export const NOT_AFFILIATED =
+  "K53 Mentor AI is independent and not affiliated with the Department of Transport, the RTMC or any testing centre.";
+
+/**
  * The person who builds and runs the site: named on /about and as the guides'
  * author. Google's helpful-content guidance asks for a byline that leads to who
  * wrote the page; "K53 Mentor AI" alone told a reader nothing.
