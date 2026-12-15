@@ -67,8 +67,12 @@ export default function ContactPage() {
         </p>
         <p>
           If you do have an account, the fastest route is Account → Delete account, which erases
-          your personal information directly. Details of what we collect and who processes it are
-          in the{" "}
+          your personal information directly. Our{" "}
+          <a href="/delete-account" className="underline">
+            account deletion page
+          </a>{" "}
+          has the steps, what to do if you can&apos;t sign in, and what is deleted and kept.
+          Details of what we collect and who processes it are in the{" "}
           <a href="/privacy" className="underline">
             privacy policy
           </a>

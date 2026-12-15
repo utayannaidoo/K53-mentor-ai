@@ -46,6 +46,8 @@ const GROUPS: { title: string; links: FooterLink[] }[] = [
       { href: "/privacy", label: "Privacy policy" },
       { href: "/terms", label: "Terms of service" },
       { href: "/refunds", label: "Refund & cancellation" },
+      // Never webOnly: Play requires deletion to be findable in the app too.
+      { href: "/delete-account", label: "Delete your account" },
       { href: "/sources", label: "Content sources" },
     ],
   },

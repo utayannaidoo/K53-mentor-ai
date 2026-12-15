@@ -141,4 +141,12 @@ export const BUSINESS = {
   address: "",
   /** POPIA s55 Information Officer. Usually the owner for a business this size. */
   informationOfficer: "",
+  /**
+   * The longest an EMAILED account-deletion request takes to complete, in days,
+   * counted from when the request is confirmed to come from the account's
+   * owner (/delete-account, Option 2). An owner decision: leave null until you
+   * commit to a number you can always meet. /delete-account shows it only
+   * when set. In-app deletion is immediate and doesn't use this.
+   */
+  deletionRequestDays: null as number | null,
 } as const;

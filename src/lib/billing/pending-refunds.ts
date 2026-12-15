@@ -3,8 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { listTransactionRefunds, verifyTransaction } from "@/lib/paystack/client";
 import { isEmailConfigured, sendEmail } from "@/lib/notify/email";
 import { buildManualRefundEmail, buildRefundProcessedEmail } from "@/lib/notify/templates";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { processRefund, SUBMITTING_STALE_MS, type PendingRefundRow } from "./refund-lifecycle";
+import { processRefund, refundRecipient, SUBMITTING_STALE_MS, type PendingRefundRow } from "./refund-lifecycle";
 import { flushBillingEmails } from "./refund-notifications";
 export { queuePendingRefund, processPendingRefunds, REFUND_MAX_ATTEMPTS } from "./refund-lifecycle";
 type Admin = SupabaseClient;
@@ -14,7 +13,7 @@ async function afterRefund(
   via: "paystack" | "eft",
 ): Promise<boolean> {
   await downgradeIfStillCurrentCharge(admin, row);
-  return notifyLearner(row, via).catch(() => false);
+  return notifyLearner(admin, row, via).catch(() => false);
 }
 
 /** The tail of an admin result: whether the learner heard, or that they still need to. */
@@ -31,12 +30,14 @@ export interface AdminRefundRow extends PendingRefundRow {
   manual_recorded_by: string | null;
   email: string | null;
   name: string | null;
+  /** The learner deleted their account; the refund is still owed (0047). */
+  accountDeleted: boolean;
   /** The charge in cents, from Paystack. Null when it couldn't be read. */
   amountCents: number | null;
 }
 
 const ADMIN_COLUMNS =
-  "id, user_id, transaction_reference, status, attempts, last_error, created_at, refunded_at, manual_reference, manual_recorded_by";
+  "id, user_id, transaction_reference, status, attempts, last_error, created_at, refunded_at, manual_reference, manual_recorded_by, receipt_email";
 /** How far back the admin page shows settled refunds. */
 const SETTLED_LOOKBACK_DAYS = 30;
 
@@ -67,11 +68,13 @@ export async function refundsForAdmin(
     console.error("[refunds] admin read failed:", readError.message);
     return { ok: false, message: readError.message };
   }
-  type Base = Omit<AdminRefundRow, "email" | "name" | "amountCents">;
+  type Base = Omit<AdminRefundRow, "email" | "name" | "amountCents" | "accountDeleted">;
   const open = (openRead.data ?? []) as unknown as Base[];
   const settled = (settledRead.data ?? []) as unknown as Base[];
 
-  const userIds = [...new Set([...open, ...settled].map((row) => row.user_id))];
+  const userIds = [
+    ...new Set([...open, ...settled].map((row) => row.user_id).filter((id): id is string => !!id)),
+  ];
   const { data: profiles } = userIds.length
     ? await admin.from("profiles").select("id, email, full_name").in("id", userIds)
     : { data: [] };
@@ -89,12 +92,18 @@ export async function refundsForAdmin(
         .catch(() => null),
     ),
   );
-  const decorate = (row: Base, amountCents: number | null): AdminRefundRow => ({
-    ...row,
-    email: who.get(row.user_id)?.email ?? null,
-    name: who.get(row.user_id)?.full_name ?? null,
-    amountCents,
-  });
+  // A deleted account has no profile; the row's own receipt snapshot (kept
+  // only while the refund is owed) is how the admin reaches them for an EFT.
+  const decorate = (row: Base, amountCents: number | null): AdminRefundRow => {
+    const profile = row.user_id ? who.get(row.user_id) : undefined;
+    return {
+      ...row,
+      email: profile?.email ?? row.receipt_email ?? null,
+      name: profile?.full_name ?? null,
+      accountDeleted: !row.user_id,
+      amountCents,
+    };
+  };
   return {
     ok: true,
     open: open.map((row, i) => decorate(row, amounts[i])),
@@ -274,6 +283,8 @@ export async function recordManualRefund(
  * tier because of the old refund would take away something they paid for.
  */
 async function downgradeIfStillCurrentCharge(admin: Admin, row: PendingRefundRow) {
+  // A deleted account's subscription row went with it: nothing to downgrade.
+  if (!row.user_id) return;
   const { error } = await admin
     .from("subscriptions")
     .update({
@@ -293,11 +304,13 @@ async function downgradeIfStillCurrentCharge(admin: Admin, row: PendingRefundRow
 }
 
 /**
- * Learner confirmation, best-effort. Resolves name/email via the service-role
- * client. `via` picks the wording: a Paystack refund goes back to the card, an
- * EFT repayment is already in their bank account. True when the email went.
+ * Learner confirmation, best-effort. `row` is the row as read BEFORE it was
+ * settled, so a deleted account's receipt snapshot is still on it here even
+ * though 0047's trigger has cleared it from the table. `via` picks the
+ * wording: a Paystack refund goes back to the card, an EFT repayment is
+ * already in their bank account. True when the email went.
  */
-async function notifyLearner(row: PendingRefundRow, via: "paystack" | "eft"): Promise<boolean> {
+async function notifyLearner(admin: Admin, row: PendingRefundRow, via: "paystack" | "eft"): Promise<boolean> {
   let amountCents: number | null = null;
   try {
     const tx = await verifyTransaction(row.transaction_reference);
@@ -305,25 +318,13 @@ async function notifyLearner(row: PendingRefundRow, via: "paystack" | "eft"): Pr
   } catch {
     // Cosmetic only — the refund itself already succeeded.
   }
-  const admin = createAdminClient();
-  if (!admin) return false;
-  // `profiles` carries `full_name` — there is no `first_name` column, and
-  // selecting it makes PostgREST error the whole read, so the learner
-  // confirmation silently never sent.
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("email, full_name")
-    .eq("id", row.user_id)
-    .maybeSingle();
-  const email = (profile as { email?: string } | null)?.email;
-  if (!isEmailConfigured || !email) return false;
-
+  const recipient = await refundRecipient(admin, row);
+  if (!isEmailConfigured || !recipient.email) return false;
   const content = {
-    firstName: ((profile as { full_name?: string | null } | null)?.full_name ?? "")
-      .trim()
-      .split(/\s+/)[0] ?? "",
+    firstName: recipient.firstName,
     amountZar: amountCents !== null ? amountCents / 100 : null,
+    accountDeleted: recipient.accountDeleted,
   };
   const mail = via === "eft" ? buildManualRefundEmail(content) : buildRefundProcessedEmail(content);
-  return sendEmail({ to: email, ...mail });
+  return sendEmail({ to: recipient.email, ...mail });
 }

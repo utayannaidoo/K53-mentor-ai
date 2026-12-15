@@ -174,7 +174,9 @@ function AccountInner() {
             ? "That code is incorrect or expired. Request a new one and try again."
             : data.error === "subscription_cancel_failed"
               ? "We couldn't cancel your subscription just now, so we've kept your account. Please try again shortly."
-              : "Deletion failed — please try again shortly.",
+              : data.error === "refund_record_failed"
+                ? "Your subscription is cancelled, but we couldn't record your refund just now, so we've kept your account. Please try again shortly."
+                : "Deletion failed — please try again shortly.",
       );
     } catch {
       setDeleteError("Network error — check your connection and try again.");
@@ -400,11 +402,25 @@ function AccountInner() {
         {showDelete && (
           <div className="mt-4 rounded-lg border border-danger/30 bg-danger/[0.06] p-4">
             <p className="text-sm font-semibold text-foreground">Delete your account permanently?</p>
+            {isSupabaseConfigured ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                This erases your profile, progress, streak and all study history everywhere —
+                it cannot be undone. If you have a paid plan, we&apos;ll cancel it automatically
+                so you&apos;re never charged again — and refund your last payment in full if
+                you&apos;re within 7 days of it.
+              </p>
+            ) : (
+              // Demo mode: there is no server account, only this device's copy.
+              <p className="mt-1 text-xs text-muted-foreground">
+                You&apos;re using K53 Mentor without an account, so nothing about you is stored on
+                our servers. This clears everything saved on this device — your profile,
+                progress, streak and study history. It cannot be undone.
+              </p>
+            )}
             <p className="mt-1 text-xs text-muted-foreground">
-              This erases your profile, progress, streak and all study history everywhere —
-              it cannot be undone. If you have a paid plan, we&apos;ll cancel it automatically
-              so you&apos;re never charged again — and refund your last payment in full if
-              you&apos;re within 7 days of it.
+              <Link href="/delete-account" className="font-medium text-primary hover:underline">
+                What deleting removes and keeps
+              </Link>
             </p>
             <p className="mt-3 text-xs font-medium text-foreground">
               Type <span className="font-mono font-bold">DELETE</span> to confirm:

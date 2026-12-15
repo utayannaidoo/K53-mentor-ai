@@ -244,8 +244,15 @@ export default function PrivacyPage() {
         <p>
           Under the Protection of Personal Information Act you may ask what personal information we
           hold about you, ask us to correct it, or ask us to delete it. You can delete your study
-          progress yourself at any time from Account → Reset all progress, and deleting your
-          account removes your personal information from our systems within a reasonable period.
+          progress yourself at any time from Account → Reset all progress, and Account → Delete
+          account deletes your account and the personal information in it straight away.
+        </p>
+        <p>
+          <a href="/delete-account" className="underline">
+            How to delete your account
+          </a>{" "}
+          explains the steps, including what to do if you can&apos;t sign in or no longer have the
+          app, and lists exactly what is deleted and the few records we keep.
         </p>
         <p>
           You do not need an account, or access to one, to make a request — email us from the{" "}
