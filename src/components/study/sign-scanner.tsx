@@ -14,6 +14,7 @@ import { useStudyStore } from "@/hooks/use-study-store";
 import { hasFeature } from "@/lib/billing/plans";
 import Image from "next/image";
 import { Paywall } from "@/components/app/paywall";
+import { ReportAiOutput } from "@/components/ai/report-ai-output";
 import { SIGNS } from "@/lib/content/signs";
 import { findSignByName, similarSigns } from "@/lib/content/sign-traits";
 
@@ -30,7 +31,7 @@ type Phase =
   | { kind: "idle" }
   | { kind: "preview"; image: EncodedImage; previewUrl: string }
   | { kind: "loading"; previewUrl: string }
-  | { kind: "result"; previewUrl: string; result: ScanResult | null; text: string }
+  | { kind: "result"; previewUrl: string; result: ScanResult | null; text: string; model?: string }
   | { kind: "error"; message: string };
 
 const CATEGORY_BADGE: Record<string, "danger" | "warning" | "default" | "secondary"> = {
@@ -119,7 +120,13 @@ export function SignScanner() {
         return;
       }
       if (!res.ok) throw new Error("scan failed");
-      setPhase({ kind: "result", previewUrl, result: j.result ?? null, text: j.text ?? "" });
+      setPhase({
+        kind: "result",
+        previewUrl,
+        result: j.result ?? null,
+        text: j.text ?? "",
+        model: typeof j.model === "string" ? j.model : undefined,
+      });
     } catch {
       setPhase({ kind: "error", message: "Something went wrong scanning that — please try again." });
     }
@@ -243,6 +250,21 @@ export function SignScanner() {
           ) : (
             <p className="text-sm leading-relaxed text-foreground">{phase.text}</p>
           )}
+
+          {/* Play's AI-generated content policy: the scan can be reported in
+              place. The report carries what the learner was shown. */}
+          <div className="mt-2 flex justify-end">
+            <ReportAiOutput
+              surface="scanner"
+              reply={
+                phase.result
+                  ? [phase.result.name, phase.result.meaning, phase.result.k53].filter(Boolean).join("\n\n")
+                  : phase.text
+              }
+              prompt={hint.trim() ? `Hint: ${hint.trim()}` : undefined}
+              provider={phase.model}
+            />
+          </div>
 
           {/* A learner photographing a sign is standing in front of it, curious,
               in the real world — the highest-motivation moment this product

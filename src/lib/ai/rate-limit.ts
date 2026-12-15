@@ -103,6 +103,14 @@ const PLAN_EMAIL_DAILY_LIMIT = Number(process.env.PLAN_EMAIL_DAILY_IP_LIMIT ?? 8
 // signature is never counted here at all, so this only ever bounds probing.
 const UNSUBSCRIBE_PROBE_DAILY_LIMIT = Number(process.env.UNSUBSCRIBE_PROBE_DAILY_IP_LIMIT ?? 20);
 
+// Reports of AI output (/api/ai-report). Each one is a stored row and an email
+// to support, so the per-IP bound is what keeps the endpoint from being a
+// mail relay. A learner who reports a bad answer does it a few times, not
+// thirty; a classroom on one address still has room.
+const AI_REPORT_HOURLY_IP_LIMIT = 30;
+/** Per account, per day: well above any honest use, low enough to bound an inbox. */
+export const AI_REPORT_DAILY_USER_LIMIT = 20;
+
 let redis: Redis | null = null;
 let burst: Ratelimit | null = null;
 let daily: Ratelimit | null = null;
@@ -118,6 +126,7 @@ let authReset: Ratelimit | null = null;
 let authResend: Ratelimit | null = null;
 let planEmail: Ratelimit | null = null;
 let unsubscribeProbe: Ratelimit | null = null;
+let aiReport: Ratelimit | null = null;
 
 if (hasUpstash) {
   redis = Redis.fromEnv();
@@ -203,6 +212,12 @@ if (hasUpstash) {
     redis,
     limiter: Ratelimit.fixedWindow(UNSUBSCRIBE_PROBE_DAILY_LIMIT, "1 d"),
     prefix: "k53:unsub:probe",
+    analytics: false,
+  });
+  aiReport = new Ratelimit({
+    redis,
+    limiter: Ratelimit.fixedWindow(AI_REPORT_HOURLY_IP_LIMIT, "1 h"),
+    prefix: "k53:ai:report",
     analytics: false,
   });
 }
@@ -458,6 +473,26 @@ export async function limitCheckout(ip: string): Promise<LimitResult> {
     console.error("rate-limit error", err);
     return memLimit(`checkout:${ip}`, 10, 60_000);
   }
+}
+
+/**
+ * Reports of AI output (/api/ai-report): per-IP, hourly. Fails open to the
+ * in-memory fallback on a Redis outage, like checkout: a report costs nothing
+ * but a row and an email, and refusing one because the limiter hiccupped
+ * would hide exactly the content Play wants reported.
+ */
+export async function limitAiReport(ip: string): Promise<LimitResult> {
+  try {
+    if (aiReport) {
+      const r = await aiReport.limit(ip);
+      return r.success
+        ? { success: true, retryAfter: 0 }
+        : { success: false, retryAfter: Math.max(1, Math.ceil((r.reset - Date.now()) / 1000)) };
+    }
+  } catch (err) {
+    console.error("rate-limit error", err);
+  }
+  return memLimit(`ai-report:${ip}`, AI_REPORT_HOURLY_IP_LIMIT, 3_600_000);
 }
 
 /**

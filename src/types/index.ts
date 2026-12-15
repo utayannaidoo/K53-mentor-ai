@@ -344,6 +344,8 @@ export interface TutorMessage {
   content: string;
   createdAt: string;
   model?: string;
+  /** Which provider wrote an assistant reply (x-tutor-provider), for reports. */
+  provider?: string;
 }
 
 export interface TutorThread {
