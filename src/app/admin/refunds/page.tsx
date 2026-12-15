@@ -26,7 +26,7 @@ export default async function AdminRefunds() {
         <h1 className="font-display text-lg font-semibold">The refund queue could not be read</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {read
-            ? `Supabase said: ${read.message}. If it names manual_reference, migration 0045 has not been applied yet.`
+            ? `Supabase said: ${read.message}. If it names manual_reference, migration 0045 has not been applied yet; if it names receipt_email, 0047 hasn't.`
             : "The admin area needs SUPABASE_SERVICE_ROLE_KEY."}
         </p>
       </Card>

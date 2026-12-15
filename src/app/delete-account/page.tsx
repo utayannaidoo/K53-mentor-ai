@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/legal-page";
-import { APP_NAME, SUPPORT_EMAIL } from "@/lib/constants";
+import { APP_NAME, BUSINESS, SUPPORT_EMAIL } from "@/lib/constants";
 import { PAGE_UPDATED } from "@/lib/page-dates";
 import { MONEY_BACK_DAYS } from "@/lib/billing/refund-policy";
 import { DELETED_ON_DELETION, KEPT_AFTER_DELETION } from "@/lib/account/deletion-retention";
@@ -101,6 +101,18 @@ export default function DeleteAccountPage() {
           request comes from its owner, so that nobody can erase someone else&apos;s account. You
           don&apos;t need to pay anything or give a reason.
         </p>
+        {BUSINESS.deletionRequestDays ? (
+          <p id="request-deadline">
+            We complete an emailed deletion request within {BUSINESS.deletionRequestDays} days of
+            confirming that it comes from the account&apos;s owner.
+          </p>
+        ) : null}
+        {BUSINESS.informationOfficer ? (
+          <p id="information-officer">
+            Our Information Officer, {BUSINESS.informationOfficer}, is responsible for deletion
+            requests under POPIA.
+          </p>
+        ) : null}
       </section>
 
       <section aria-labelledby="paid-plans">
@@ -116,6 +128,9 @@ export default function DeleteAccountPage() {
             If you delete within <strong>{MONEY_BACK_DAYS} days</strong> of your most recent plan
             payment, and haven&apos;t used the money-back guarantee on that subscription before, that
             payment is <strong>refunded in full automatically</strong> to the card you paid with.
+            If our payment processor can&apos;t pay it straight away, your account is still deleted
+            and the refund stays owed: we keep retrying it, and email you a receipt once it&apos;s
+            paid.
           </li>
           <li>
             Outside that window, deleting doesn&apos;t refund the rest of the period you&apos;ve paid

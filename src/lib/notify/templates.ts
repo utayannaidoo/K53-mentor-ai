@@ -415,25 +415,53 @@ export function buildAccountDeletionCodeEmail(input: {
 export function buildRefundProcessedEmail(input: {
   firstName: string;
   amountZar: number | null;
+  /** The learner deleted their account while the refund was owed: no billing page to send them to. */
+  accountDeleted?: boolean;
 }): EmailContent {
   const name = esc(input.firstName) || "there";
   const amount =
     input.amountZar === null ? null : `R ${input.amountZar.toFixed(2).replace(/\.00$/, "")}`;
   const subject = "Your refund has been processed";
+  const after = refundEpilogue(input.accountDeleted);
   const text =
     `Hi ${input.firstName || "there"} — good news: ${amount ? `your ${amount} refund` : "your refund"} has been processed and is on its way back to your card. ` +
     `Banks typically take 5–10 business days to show it on your statement.\n\n` +
-    `Nothing further is needed from you, and your study progress stays exactly where it was.\n\n` +
-    `Manage your plan any time: ${SITE_URL}/account/billing`;
+    `${after.text}\n\n` +
+    after.link;
   const html = wrap(
     h("Refund processed") +
       p(`Hi ${name} — ${amount ? `your <strong>${amount}</strong> refund` : "your refund"} has been processed and is on its way back to your card.`) +
-      p("Banks typically take 5–10 business days to show it on your statement. Nothing further is needed from you, and your progress stays exactly where it was."),
-    "Go to billing",
-    "/account/billing",
+      p(`Banks typically take 5–10 business days to show it on your statement. ${after.html}`),
+    after.cta,
+    after.path,
     "transactional",
   );
   return { subject, html, text };
+}
+
+/**
+ * How a refund receipt ends. A learner who still has an account keeps their
+ * progress and can manage the plan; one who deleted the account while the
+ * refund was owed has neither, so the receipt says the refund outlived the
+ * account and points at support instead of a page they can no longer open.
+ */
+function refundEpilogue(accountDeleted: boolean | undefined) {
+  if (accountDeleted) {
+    return {
+      text: "Your K53 Mentor account has been deleted, as you asked. This refund was still owed, so we finished it. Nothing further is needed from you.",
+      html: "Your K53 Mentor account has been deleted, as you asked. This refund was still owed, so we finished it. Nothing further is needed from you.",
+      link: `Questions? ${SITE_URL}/contact`,
+      cta: "Contact us",
+      path: "/contact",
+    };
+  }
+  return {
+    text: "Nothing further is needed from you, and your study progress stays exactly where it was.",
+    html: "Nothing further is needed from you, and your progress stays exactly where it was.",
+    link: `Manage your plan any time: ${SITE_URL}/account/billing`,
+    cta: "Go to billing",
+    path: "/account/billing",
+  };
 }
 
 /**
@@ -445,22 +473,24 @@ export function buildRefundProcessedEmail(input: {
 export function buildManualRefundEmail(input: {
   firstName: string;
   amountZar: number | null;
+  accountDeleted?: boolean;
 }): EmailContent {
   const name = esc(input.firstName) || "there";
   const amount =
     input.amountZar === null ? null : `R ${input.amountZar.toFixed(2).replace(/\.00$/, "")}`;
   const subject = "Your refund has been paid";
+  const after = refundEpilogue(input.accountDeleted);
   const text =
     `Hi ${input.firstName || "there"} — ${amount ? `your ${amount} refund` : "your refund"} has been paid into your bank account by EFT. ` +
     `Transfers between banks can take up to two business days to show.\n\n` +
-    `Nothing further is needed from you, and your study progress stays exactly where it was.\n\n` +
-    `Manage your plan any time: ${SITE_URL}/account/billing`;
+    `${after.text}\n\n` +
+    after.link;
   const html = wrap(
     h("Refund paid") +
       p(`Hi ${name} — ${amount ? `your <strong>${amount}</strong> refund` : "your refund"} has been paid into your bank account by EFT.`) +
-      p("Transfers between banks can take up to two business days to show. Nothing further is needed from you, and your progress stays exactly where it was."),
-    "Go to billing",
-    "/account/billing",
+      p(`Transfers between banks can take up to two business days to show. ${after.html}`),
+    after.cta,
+    after.path,
     "transactional",
   );
   return { subject, html, text };

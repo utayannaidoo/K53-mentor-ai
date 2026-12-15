@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// after() needs a request scope; the analytics clean-up it schedules has its own tests.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: vi.fn(),
+}));
 import fs from "node:fs";
 import path from "node:path";
 
@@ -50,7 +56,7 @@ vi.mock("@/lib/supabase/server", () => ({
 const deleteUser = vi.fn();
 function chain() {
   const builder: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "in", "is", "limit", "delete", "update", "insert", "upsert"]) builder[m] = () => builder;
+  for (const m of ["select", "eq", "neq", "in", "is", "limit", "delete", "update", "insert", "upsert"]) builder[m] = () => builder;
   builder.maybeSingle = async () => ({ data: null, error: null });
   builder.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve);
   return builder;
@@ -76,6 +82,8 @@ vi.mock("@/lib/account/deletion-code", () => ({
 }));
 vi.mock("@/lib/notify/email", () => ({ isEmailConfigured: true, sendEmail: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/leads/plan-lead-store", () => ({ forgetPlanLead: vi.fn(async () => {}) }));
+const forgetAnalyticsPerson = vi.fn(async () => true);
+vi.mock("@/lib/analytics-server", () => ({ forgetAnalyticsPerson: (...a: unknown[]) => forgetAnalyticsPerson(...(a as [])) }));
 
 function post(url: string, body: unknown) {
   return new Request(`https://k53mentorai.co.za${url}`, {
@@ -100,6 +108,21 @@ describe("account deletion from inside the store app", () => {
     expect(await res.json()).toEqual({ ok: true });
     expect(disableActiveSubscriptions).toHaveBeenCalledWith("CUS_1", "everything");
     expect(deleteUser).toHaveBeenCalledWith("learner-1");
+  });
+
+  it("deletes the PostHog person only after the response, and only once the user is gone", async () => {
+    const { after } = await import("next/server");
+    const { POST } = await import("@/app/api/account/delete/route");
+    await POST(post("/api/account/delete", { code: "123456" }));
+    expect(forgetAnalyticsPerson).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledTimes(1);
+    await (vi.mocked(after).mock.calls[0][0] as () => Promise<unknown>)();
+    expect(forgetAnalyticsPerson).toHaveBeenCalledWith("learner-1");
+
+    vi.mocked(after).mockClear();
+    deleteUser.mockResolvedValueOnce({ error: { message: "boom" } });
+    expect((await POST(post("/api/account/delete", { code: "123456" }))).status).toBe(500);
+    expect(after).not.toHaveBeenCalled();
   });
 
   it("sends the confirmation code to a Google-sign-in account in the app", async () => {

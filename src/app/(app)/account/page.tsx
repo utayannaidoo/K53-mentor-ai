@@ -174,7 +174,9 @@ function AccountInner() {
             ? "That code is incorrect or expired. Request a new one and try again."
             : data.error === "subscription_cancel_failed"
               ? "We couldn't cancel your subscription just now, so we've kept your account. Please try again shortly."
-              : "Deletion failed — please try again shortly.",
+              : data.error === "refund_record_failed"
+                ? "Your subscription is cancelled, but we couldn't record your refund just now, so we've kept your account. Please try again shortly."
+                : "Deletion failed — please try again shortly.",
       );
     } catch {
       setDeleteError("Network error — check your connection and try again.");

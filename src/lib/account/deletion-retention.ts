@@ -16,6 +16,8 @@
  * key is untouched unless the route clears it by hand.
  */
 
+import { BILLING_EMAIL_RETENTION_DAYS } from "@/lib/billing/refund-retention";
+
 export type RetentionItem = {
   /** What the data is, in a learner's words. */
   data: string;
@@ -58,10 +60,7 @@ export const DELETED_ON_DELETION: RetentionItem[] = [
     data: "Your plan record, including any unused AI tutor credits",
     outcome:
       "Deleted immediately, after any live subscription has been cancelled. Unused credits are not refunded.",
-    // pending_refunds cascades too: a money-back refund still queued for a
-    // cron retry is dropped with the account. Reported in docs/mobile/handoff.md
-    // ("Account deletion"), not fixed here: it needs a billing review.
-    source: "0001 subscriptions → CASCADE (tutor_credits column, 0007); 0028 pending_refunds → CASCADE",
+    source: "0001 subscriptions → CASCADE (tutor_credits column, 0007)",
   },
   {
     data: "Daily AI usage counts",
@@ -117,10 +116,17 @@ export const KEPT_AFTER_DELETION: RetentionItem[] = [
     source: "0033 partner_commissions / partner_first_payments: user_id has no foreign key, retained by design",
   },
   {
-    data: "Billing notices about a refund on your account",
+    data: "A money-back refund we still owe you",
     outcome:
-      "Kept in our billing email log. A notice can include your email address and the payment reference.",
-    source: "0046 billing_email_outbox; refund-notifications.ts; no purge job exists",
+      "Kept until it is paid, so deleting your account never cancels a refund. It is no longer linked to your account: it holds the payment reference and, only until the refund is paid, your email address so we can send the receipt. The address is removed as soon as the refund is settled; the payment reference stays with our financial records.",
+    source:
+      "0047 pending_refunds.user_id → SET NULL (was 0028 CASCADE); receipt_email copied by api/account/delete/route.ts keepReceiptAddress, cleared by 0047's pending_refunds_scrub_receipt trigger when status = refunded",
+  },
+  {
+    data: "Billing notices about a refund on your account",
+    outcome: `Kept in our billing email log for ${BILLING_EMAIL_RETENTION_DAYS} days after they are sent, then deleted. A notice can include your email address and the payment reference. A notice that hasn't been sent yet is kept until it is.`,
+    source:
+      "0046 billing_email_outbox; refund-notifications.ts purgeSentBillingEmails, run daily by api/cron/refunds",
   },
   {
     data: "An address that bounced or marked our email as spam",
@@ -138,14 +144,16 @@ export const KEPT_AFTER_DELETION: RetentionItem[] = [
   {
     data: "Emails we have already sent you",
     outcome:
-      "They stay in your inbox, and our email provider (Resend) keeps its delivery log under its own retention policy.",
-    source: "lib/notify/email.ts sends through Resend; nothing calls a Resend delete",
+      "They stay in your inbox. Our email provider (Resend) keeps its copy and delivery log for 30 days, then deletes them.",
+    source:
+      "lib/notify/email.ts sends through Resend; nothing calls a Resend delete. 30 days: Resend's published retention for every plan (resend.com/pricing); account on the Free plan (confirmed 2026-12-15)",
   },
   {
     data: "Product analytics (PostHog)",
     outcome:
-      "Events recorded under your internal account number, never your name or email, stay in our analytics until our analytics retention removes them.",
-    source: "lib/analytics.ts identify(userId); deletion calls resetAnalytics on the device but no server-side person delete",
+      "Events are recorded under your internal account number, never your name or email. When you delete your account we ask our analytics provider (PostHog) to delete that record and its events; it removes the events in the background. Anything it still holds is removed when our analytics retention period ends.",
+    source:
+      "lib/analytics.ts identify(userId); api/account/delete/route.ts after() → lib/analytics-server.ts forgetAnalyticsPerson (POSTHOG_PERSONAL_API_KEY + POSTHOG_PROJECT_ID; a no-op until set); PostHog project data retention as the backstop",
   },
   {
     data: "Messages already sent to the AI tutor",
@@ -156,7 +164,8 @@ export const KEPT_AFTER_DELETION: RetentionItem[] = [
   {
     data: "Database backups",
     outcome:
-      "Our database host keeps rolling backups. Deleted data stays in them until those backups expire on the host's schedule.",
-    source: "Supabase managed backups (retention set by the Supabase plan; see docs/mobile/handoff.md)",
+      "Our database plan currently includes no scheduled backups, so no backup keeps your deleted data. If we move to a plan with backups, deleted data will stay in them until they expire, and we'll say how long here.",
+    source:
+      "Supabase organisation on the Free plan (confirmed 2026-12-15). Supabase docs: daily backups for Pro (7 days), Team (14), Enterprise (30) only. Update this row if the plan changes (docs/mobile/handoff.md)",
   },
 ];
