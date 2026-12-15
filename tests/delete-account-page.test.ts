@@ -215,5 +215,66 @@ describe("the deleted-vs-kept lists match the migrations", () => {
     // The school member row is detached, not deleted (0041).
     const member = refs.filter((r) => r.table === "school_members" && r.column === "user_id");
     expect(member.at(-1)?.action).toBe("set null");
+    // An owed refund outlives the account, unlinked (0047 replaced 0028's cascade).
+    const refund = refs.filter((r) => r.table === "pending_refunds" && r.column === "user_id");
+    expect(refund.at(-1)?.action).toBe("set null");
+  });
+
+  it("states the outbox retention the refund cron enforces", async () => {
+    const { KEPT_AFTER_DELETION } = await import("@/lib/account/deletion-retention");
+    const { BILLING_EMAIL_RETENTION_DAYS } = await import("@/lib/billing/refund-retention");
+    const outbox = KEPT_AFTER_DELETION.find((i) => i.source.includes("billing_email_outbox"));
+    expect(outbox?.outcome).toContain(`${BILLING_EMAIL_RETENTION_DAYS} days after they are sent`);
+    expect(outbox?.source).toMatch(/purgeSentBillingEmails/);
+    const cron = fs.readFileSync(path.join(ROOT, "src/app/api/cron/refunds/route.ts"), "utf8");
+    expect(cron).toMatch(/purgeSentBillingEmails\(admin\)/);
+    const crons = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8")).crons as { path: string }[];
+    expect(crons.map((c) => c.path)).toContain("/api/cron/refunds");
+  });
+});
+
+/**
+ * The completion time for emailed requests and the Information Officer are
+ * owner decisions (docs/mobile/handoff.md). Each is one constant in BUSINESS,
+ * and the page says nothing about it until it is set: no invented deadline.
+ */
+describe("owner decisions on /delete-account", () => {
+  async function renderWith(business: Record<string, unknown>) {
+    vi.resetModules();
+    vi.doMock("@/lib/constants", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("@/lib/constants")>();
+      return { ...actual, BUSINESS: { ...actual.BUSINESS, ...business } };
+    });
+    try {
+      return dom(await render("@/app/delete-account/page"));
+    } finally {
+      vi.doUnmock("@/lib/constants");
+      vi.resetModules();
+    }
+  }
+
+  it("ships with neither decision made, and shows neither", async () => {
+    const { BUSINESS } = await import("@/lib/constants");
+    expect(BUSINESS.deletionRequestDays).toBeNull();
+    const host = dom(await render("@/app/delete-account/page"));
+    expect(host.querySelector("#request-deadline")).toBeNull();
+    expect(host.querySelector("#information-officer")).toBeNull();
+    const emailRoute = host.querySelector("#cant-sign-in")!.closest("section")!;
+    expect(emailRoute.textContent).not.toMatch(/within \d+ days/);
+  });
+
+  it("shows each one once it is set, in the email-request section", async () => {
+    const host = await renderWith({ deletionRequestDays: 30, informationOfficer: "A. Owner" });
+    const section = host.querySelector("#cant-sign-in")!.closest("section")!;
+    expect(section.querySelector("#request-deadline")?.textContent).toMatch(/within 30 days/);
+    expect(section.querySelector("#information-officer")?.textContent).toMatch(/A\. Owner/);
+  });
+});
+
+describe("deletion and an owed refund", () => {
+  it("tells a paid learner the refund outlives the account", async () => {
+    const host = dom(await render("@/app/delete-account/page"));
+    const section = host.querySelector("#paid-plans")!.closest("section")!;
+    expect(section.textContent).toMatch(/your account is still deleted\s+and the refund stays owed/);
   });
 });

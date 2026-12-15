@@ -33,7 +33,7 @@ export const PAGE_UPDATED = {
   "/terms": "2026-08-08",
   "/refunds": "2026-08-08",
   // Play's Data safety "Delete account URL" (docs/mobile/handoff.md).
-  "/delete-account": "2026-12-14",
+  "/delete-account": "2026-12-15",
 } as const satisfies Record<string, string>;
 
 export type DatedPage = keyof typeof PAGE_UPDATED;

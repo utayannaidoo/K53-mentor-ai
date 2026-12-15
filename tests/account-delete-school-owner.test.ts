@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// after() needs a request scope; the analytics clean-up it schedules has its own tests.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: vi.fn(),
+}));
+
 /**
  * Deleting an account that owns a driving school.
  *
@@ -45,7 +51,7 @@ const deleteUser = vi.fn();
 
 function chain(result: () => unknown) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "is", "limit", "delete", "update", "insert"]) {
+  for (const method of ["select", "eq", "neq", "in", "is", "limit", "delete", "update", "insert"]) {
     builder[method] = () => builder;
   }
   builder.maybeSingle = async () => ({ data: { name: "Sipho's Driving School" }, error: null });

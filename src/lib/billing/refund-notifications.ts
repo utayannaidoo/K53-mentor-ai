@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendEmail, type EmailMessage } from "@/lib/notify/email";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { buildRefundOperatorEmail } from "@/lib/notify/templates";
+import { BILLING_EMAIL_RETENTION_DAYS } from "@/lib/billing/refund-retention";
 
 /** Persist before sending: a mail outage must not silently lose a refund request. */
 export async function queueBillingEmail(admin: SupabaseClient, id: string, message: EmailMessage) {
@@ -61,4 +62,44 @@ export async function flushBillingEmails(admin: SupabaseClient, limit = 3, scope
     sent += 1;
   }
   return sent;
+}
+
+/**
+ * BILLING_EMAIL_RETENTION_DAYS (refund-retention.ts): how long a SENT billing
+ * email stays in the outbox. Operator alerts carry the
+ * learner's email and refund receipts are addressed to it, so nothing is kept
+ * longer than the code needs. What the code needs, and why 30 days covers it:
+ *
+ *  - The refund cron's interrupted-claim sweep (recoverInterruptedClaims) reads
+ *    `refund-…-requested` rows created in the last 14 days (RECOVERY_LOOKBACK_MS).
+ *    A row is purged only 30 days after it was SENT, and it was created no
+ *    later than that, so the sweep can never lose a notice it still looks for.
+ *  - The outbox id is also the dedupe key: a queued refund retries daily for up
+ *    to REFUND_MAX_ATTEMPTS (14) runs, re-raising the same alert each time, and
+ *    the row's survival is what keeps that to one email. 30 days outlasts the
+ *    whole retry schedule with two weeks of missed cron runs to spare. Past
+ *    that, a still-identical alert would be sent once more, which is harmless.
+ *  - Paystack redelivers a webhook for up to 72 hours; the receipt it could
+ *    re-queue is long settled by then (completeRefund skips a refunded row).
+ *
+ * tests/billing-outbox-purge.test.ts pins the period against both constants.
+ */
+export { BILLING_EMAIL_RETENTION_DAYS };
+
+/**
+ * Delete billing emails sent more than BILLING_EMAIL_RETENTION_DAYS ago. An
+ * unsent row (sent_at null) is never touched, however old: it is still owed a
+ * send and is retried by every cron pass. Run from the daily refund cron.
+ * Returns how many rows went.
+ */
+export async function purgeSentBillingEmails(admin: SupabaseClient, now = Date.now()): Promise<number> {
+  const cutoff = new Date(now - BILLING_EMAIL_RETENTION_DAYS * 86_400_000).toISOString();
+  const { data, error } = await admin
+    .from("billing_email_outbox")
+    .delete()
+    .not("sent_at", "is", null)
+    .lt("sent_at", cutoff)
+    .select("id");
+  if (error) throw new Error(`Billing notification purge failed: ${error.message}`);
+  return data?.length ?? 0;
 }
