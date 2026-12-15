@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { canCheckoutWithPaystack } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -73,6 +75,8 @@ const PLUS_UPSELL = `Get ${PLAN_MAP.premium_plus.limits.tutorMessages} tutor mes
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { ready, accountHydrated, isAuthed, state } = useStudyStore();
+  // Store apps sell nothing, so the sidebar's upgrade card isn't there.
+  const sellsPlans = canCheckoutWithPaystack(useNativeShell());
   const router = useRouter();
   const pathname = usePathname();
 
@@ -135,7 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {!isPlus && (
+        {!isPlus && sellsPlans && (
           <Link
             // Preselect the plan the copy is actually selling — free users are
             // being pitched Premium; Premium users, Premium Plus.
@@ -144,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? "/account/billing?buy=premium"
                 : "/account/billing?buy=premium_plus"
             }
-            className="mt-4 block rounded-xl border border-primary/20 bg-primary/[0.06] p-4 backdrop-blur-md transition-colors hover:bg-primary/10"
+            className="web-only mt-4 block rounded-xl border border-primary/20 bg-primary/[0.06] p-4 backdrop-blur-md transition-colors hover:bg-primary/10"
           >
             <div className="flex items-center gap-2 text-sm font-semibold text-primary">
               <Sparkles className="h-4 w-4" /> Upgrade

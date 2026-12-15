@@ -5,6 +5,7 @@ import { fetchCustomer, manageSubscriptionLink } from "@/lib/paystack/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireSchool } from "@/lib/schools/auth";
+import { refuseInStoreApp } from "@/lib/native/shell";
 import { findSchoolSubscription, stopSchoolRenewal, type SchoolBillingRow } from "@/lib/billing/school-billing";
 
 export const runtime = "nodejs";
@@ -39,6 +40,14 @@ export async function POST(req: Request) {
     action = schema.parse(await req.json()).action;
   } catch {
     return Response.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  // A card change opens Paystack's own page, which never opens in a store app.
+  // Before the demo branch, like every other Paystack route. Stopping the
+  // renewal buys nothing, so the app may still do that.
+  if (action === "update_card") {
+    const storeApp = refuseInStoreApp(req);
+    if (storeApp) return storeApp;
   }
 
   if (!isPaystackConfigured || !isSupabaseConfigured) {

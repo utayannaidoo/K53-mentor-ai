@@ -27,6 +27,8 @@ import { Badge } from "@/components/ui/badge";
 import { MasteryBar } from "@/components/ui/mastery-bar";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { useStudyStore } from "@/hooks/use-study-store";
+import { upgradeHref } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import { countDueFlashcards, drillsRemaining, generateTodayPlan, isTaskDone, mocksRemaining } from "@/lib/plan";
 import { PLAN_COMPLETE_CP } from "@/lib/engagement";
 import { hasFeature, studyCodeOf } from "@/lib/billing/plans";
@@ -50,6 +52,8 @@ const CONTROLS_CARD = {
 
 export default function StudyHubPage() {
   const { state, readiness, usageFor } = useStudyStore();
+  // Store apps: locked missions go to billing with no `?buy=` (lib/native/shell).
+  const shell = useNativeShell();
   const due = countDueFlashcards(state);
   const scenariosUnlocked = hasFeature(state.tier, "scenarios");
   const scannerUnlocked = hasFeature(state.tier, "scanner");
@@ -116,7 +120,7 @@ export default function StudyHubPage() {
           {missions.map((task) => {
             const done = doneMap[task.id];
             const locked = task.premium && !scenariosUnlocked;
-            const href = locked ? "/account/billing?buy=premium" : task.href;
+            const href = locked ? upgradeHref("premium", shell) : task.href;
             return (
               <li key={task.id}>
                 <Link

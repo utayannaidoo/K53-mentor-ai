@@ -9,6 +9,8 @@ import { PLAN_MAP, monthlyPrice, tierForFeature, type FeatureKey } from "@/lib/b
 import type { SubscriptionTier } from "@/types";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { useNativeShell } from "@/hooks/use-native-shell";
+import { STORE_APP_NOT_FOR_SALE, canCheckoutWithPaystack } from "@/lib/native/shell";
 
 const DEFAULT_BENEFITS = [
   "AI tutor whenever you're stuck",
@@ -31,6 +33,7 @@ export function Paywall({
   featureKey,
   plan,
   benefits = DEFAULT_BENEFITS,
+  storeAppNote = STORE_APP_NOT_FOR_SALE,
   className,
 }: {
   title: string;
@@ -50,8 +53,18 @@ export function Paywall({
   /** Explicit pitch tier — overrides featureKey. */
   plan?: SubscriptionTier;
   benefits?: string[];
+  /**
+   * What the store app shows in place of the button and the price. The app
+   * can't sell plans (store billing rules), so the default says so; pass
+   * null where the account already has everything there is to buy.
+   */
+  storeAppNote?: string | null;
   className?: string;
 }) {
+  // Inside the store app: no button, no price, no link to buy. The hook
+  // answers "browser" while hydrating, so the browser's button and price line
+  // also carry `web-only`, which the pre-paint attribute hides at once.
+  const inStoreApp = !canCheckoutWithPaystack(useNativeShell());
   React.useEffect(() => {
     track("paywall_viewed", { feature: feature ?? "unknown" });
   }, [feature]);
@@ -86,19 +99,29 @@ export function Paywall({
           ))}
         </ul>
 
-        <Link
-          href={target}
-          onClick={() => track("paywall_cta_clicked", { feature: feature ?? "unknown" })}
-          className={cn(buttonVariants({ size: "lg" }), "mt-6 w-full gap-2")}
-        >
-          <Sparkles className="h-4 w-4" /> {cta ?? defaultCta}
-        </Link>
-        <p className="mt-2.5 text-center text-xs text-muted-foreground">
-          From R{fromPrice}/month — less than one failed test booking.{" "}
-          <Link href="/account/billing" className="text-primary hover:underline">
-            Compare plans
-          </Link>
-        </p>
+        {inStoreApp ? (
+          storeAppNote ? (
+            <p className="mt-6 border-t border-border/60 pt-4 text-sm text-muted-foreground">
+              {storeAppNote}
+            </p>
+          ) : null
+        ) : (
+          <div className="web-only">
+            <Link
+              href={target}
+              onClick={() => track("paywall_cta_clicked", { feature: feature ?? "unknown" })}
+              className={cn(buttonVariants({ size: "lg" }), "mt-6 w-full gap-2")}
+            >
+              <Sparkles className="h-4 w-4" /> {cta ?? defaultCta}
+            </Link>
+            <p className="mt-2.5 text-center text-xs text-muted-foreground">
+              From R{fromPrice}/month — less than one failed test booking.{" "}
+              <Link href="/account/billing" className="text-primary hover:underline">
+                Compare plans
+              </Link>
+            </p>
+          </div>
+        )}
       </div>
     </Card>
   );

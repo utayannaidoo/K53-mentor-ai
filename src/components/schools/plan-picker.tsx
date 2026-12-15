@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SchoolPlan, SchoolPlanId } from "@/lib/billing/school-plans";
+import { useNativeShell } from "@/hooks/use-native-shell";
+import { canCheckoutWithPaystack } from "@/lib/native/shell";
 
 /**
  * Choose a plan and go to Paystack's hosted checkout.
@@ -12,6 +14,11 @@ import type { SchoolPlan, SchoolPlanId } from "@/lib/billing/school-plans";
  * Only "which plan, which cycle" leaves the browser; the price and the Plan
  * code are decided on the server (/api/schools/checkout). The prices shown
  * here come from the same catalogue, passed down from the page.
+ *
+ * Inside a store app it shows the current plan only: no prices, no cycle and
+ * no "Choose" (store billing rules; /api/schools/checkout refuses the app
+ * too). The hook answers "browser" while hydrating, so the browser's list is
+ * also `web-only`, which the pre-paint attribute hides at once.
  */
 export function SchoolPlanPicker({
   plans,
@@ -27,6 +34,7 @@ export function SchoolPlanPicker({
   const [cycle, setCycle] = React.useState<"monthly" | "annual">("monthly");
   const [busy, setBusy] = React.useState<SchoolPlanId | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  const inStoreApp = !canCheckoutWithPaystack(useNativeShell());
 
   async function choose(plan: SchoolPlanId) {
     setBusy(plan);
@@ -49,8 +57,22 @@ export function SchoolPlanPicker({
     setBusy(null);
   }
 
+  if (inStoreApp) {
+    const current = plans.find((p) => p.id === currentPlan);
+    return (
+      <div className="space-y-1">
+        {current ? (
+          <p className="font-medium">
+            {current.name} <span className="ml-1 text-2xs text-primary">current</span>
+          </p>
+        ) : null}
+        <p className="text-sm text-muted-foreground">Plans can&apos;t be bought in the app yet.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="web-only space-y-4">
       <div role="radiogroup" aria-label="Billing cycle" className="inline-flex rounded-full border border-border/70 p-1 text-sm">
         {(["monthly", "annual"] as const).map((c) => (
           <button
@@ -125,6 +147,9 @@ export function SchoolBillingActions({
   const router = useRouter();
   const [busy, setBusy] = React.useState<"cancel" | "update_card" | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  // A card change opens Paystack's page, which never opens inside a store app
+  // (the route refuses it too). Stopping the renewal stays: it buys nothing.
+  const inStoreApp = !canCheckoutWithPaystack(useNativeShell());
 
   async function run(action: "cancel" | "update_card") {
     if (
@@ -164,17 +189,19 @@ export function SchoolBillingActions({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={busy !== null}
-          loading={busy === "update_card"}
-          loadingText="Opening…"
-          onClick={() => run("update_card")}
-          className="press"
-        >
-          Update card
-        </Button>
+        {inStoreApp ? null : (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy !== null}
+            loading={busy === "update_card"}
+            loadingText="Opening…"
+            onClick={() => run("update_card")}
+            className="press"
+          >
+            Update card
+          </Button>
+        )}
         {cancelAtPeriodEnd ? null : (
           <Button
             type="button"

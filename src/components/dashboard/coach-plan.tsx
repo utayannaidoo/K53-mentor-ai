@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { ReportAiOutput } from "@/components/ai/report-ai-output";
+import { canCheckoutWithPaystack, upgradeHref } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import { ArrowRight, CheckCircle2, Circle, Lock, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -99,6 +102,9 @@ export function CoachPlan({
   rationaleInput: PlanRationaleData;
 }) {
   const rationale = usePlanRationale(rationaleInput);
+  // Store apps sell nothing: locked tiles go to billing with no `?buy=`, and
+  // the "unlock it" link isn't there (src/lib/native/shell.ts).
+  const shell = useNativeShell();
   const totalMin = tasks.reduce((s, t) => s + t.estMinutes, 0);
   const firstIncomplete = tasks.find((t) => !doneMap[t.id]);
   const allDone = !firstIncomplete;
@@ -113,9 +119,14 @@ export function CoachPlan({
       </div>
 
       {rationale ? (
-        <p className="mt-3 animate-fade-in font-display text-lg font-medium leading-snug tracking-tight text-balance">
-          {rationale}
-        </p>
+        <>
+          <p className="mt-3 animate-fade-in font-display text-lg font-medium leading-snug tracking-tight text-balance">
+            {rationale}
+          </p>
+          <div className="-mb-1 mt-1 flex justify-end">
+            <ReportAiOutput surface="coach_plan" reply={rationale} />
+          </div>
+        </>
       ) : (
         <div className="mt-4 space-y-2" aria-label="Preparing your plan">
           <Skeleton className="h-4 w-full max-w-xl" />
@@ -135,7 +146,7 @@ export function CoachPlan({
           // walk around in two clicks isn't a gate, it's a lesson that the
           // paywall is bluffing. The upsell below still sells the full plan.
           const locked = task.premium && !scenariosUnlocked;
-          const href = locked ? "/account/billing?buy=premium" : task.href;
+          const href = locked ? upgradeHref("premium", shell) : task.href;
           return (
             <li key={task.id}>
               <Link
@@ -175,10 +186,15 @@ export function CoachPlan({
 
       {planLocked && (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="h-3 w-3" /> The full multi-step daily plan is a Premium feature —{" "}
-          <Link href="/account/billing?buy=premium" className="font-medium text-primary hover:underline">
-            unlock it
-          </Link>
+          <Lock className="h-3 w-3" /> The full multi-step daily plan is a Premium feature
+          {canCheckoutWithPaystack(shell) ? (
+            <span className="web-only">
+              {" "}—{" "}
+              <Link href={upgradeHref("premium", shell)} className="font-medium text-primary hover:underline">
+                unlock it
+              </Link>
+            </span>
+          ) : null}
         </p>
       )}
 

@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { buttonVariants } from "@/components/ui/button";
 import { useStudyStore } from "@/hooks/use-study-store";
+import { canCheckoutWithPaystack, upgradeHref } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import { hasFeature, studyCodeOf } from "@/lib/billing/plans";
 import { MODULE_META } from "@/lib/content/meta";
 import { groupOf } from "@/lib/content/vehicle";
@@ -25,6 +27,9 @@ const GROUP_BLURB = {
 
 export default function LicencePrepPage() {
   const { state } = useStudyStore();
+  // Store apps sell nothing: no upgrade banner, and locked cards go to billing
+  // with no `?buy=` (src/lib/native/shell.ts).
+  const shell = useNativeShell();
   const unlocked = hasFeature(state.tier, "licencePrep");
   const group = groupOf(studyCodeOf(state));
   const GroupIcon = GROUP_ICON[group];
@@ -42,8 +47,8 @@ export default function LicencePrepPage() {
         />
       </div>
 
-      {!unlocked && (
-        <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 border-primary/25 bg-primary/[0.06] p-5 shadow-glass backdrop-blur-xl">
+      {!unlocked && canCheckoutWithPaystack(shell) && (
+        <Card className="web-only mb-6 flex flex-wrap items-center justify-between gap-4 border-primary/25 bg-primary/[0.06] p-5 shadow-glass backdrop-blur-xl">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Sparkles className="h-5 w-5" />
@@ -55,7 +60,7 @@ export default function LicencePrepPage() {
               </p>
             </div>
           </div>
-          <Link href="/account/billing?buy=premium_plus" className={cn(buttonVariants())}>
+          <Link href={upgradeHref("premium_plus", shell)} className={cn(buttonVariants())}>
             Upgrade to Premium Plus <ArrowRight />
           </Link>
         </Card>
@@ -106,7 +111,7 @@ export default function LicencePrepPage() {
           return (
             <Link
               key={m.id}
-              href={unlocked ? `/licence-prep/${m.id}` : "/account/billing?buy=premium_plus"}
+              href={unlocked ? `/licence-prep/${m.id}` : upgradeHref("premium_plus", shell)}
               className="group"
             >
               <Card className={cn(glass, "hover-elevate flex h-full flex-col p-5")}>
