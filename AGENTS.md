@@ -35,6 +35,7 @@ typecheck cannot catch and which a hook added below an early return will trip.
 - `docs/ops/production-hardening-spec.md` — S1–S8 security invariants
 - `docs/growth/` — engagement research + slice specs
 - `docs/mobile/plan.md` — Android/iOS apps: decisions, phases, store-policy risks
+- `docs/mobile/store-listing.md` — Play listing copy, Data safety answers (cited to code), store-policy gaps
 - `DESIGN_DIRECTION.md` / `SESSION_LOG.md` — design system history & spec
 
 ## Conventions

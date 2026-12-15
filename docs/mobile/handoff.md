@@ -61,11 +61,35 @@ Last updated: 14 December 2026 (items 6 and 7 merged in #142 and #143). Read `do
    - **Debug keystore.** Decision: commit one. `mobile/android/app/debug.keystore` (alias `androiddebugkey`, password `android`) signs debug builds only. Before this, every CI run made a fresh debug key, so `adb install -r` of a newer APK failed with a signature mismatch and testers had to uninstall, losing the signed-in session. The key is public on purpose, so its fingerprint must never be in production's `assetlinks.json`: any sideloaded app with our package name signed with it would verify and receive the one-time tokens. `app-links.ts` drops it even if someone adds it to the env var, and the mobile workflow checks that the debug APK's signer matches that constant. To test App Links on a debug build, approve the domain by hand (see [App Links](#app-links)).
    - **iOS.** Universal Links need the Apple Team ID. `/.well-known/apple-app-site-association` exists but answers 404 until `IOS_APP_LINK_APP_ID` (`TEAMID.za.co.k53mentorai.app`) is set, and the iOS app also needs the Associated Domains entitlement (`applinks:k53mentorai.co.za`). Phase 4.
    - Tests: `tests/app-links.test.ts` (route with the variable set, unset and malformed; the debug key; the Apple placeholder; config, manifest, `MainActivity` and the site agreeing), `tests/auth-callback-recovery.test.ts`, and the `/.well-known/` case in `tests/middleware-matcher.test.ts`. Each guard was mutation-checked. The Java allowlist is pinned by string checks only: there is no Android unit-test runner here, so its behaviour is covered by device check 11.
-8. **Store listing.**
-   - Data safety form. Declare at least: account email and name (Supabase), study progress, analytics (PostHog, Vercel), and tutor messages sent to the AI providers (DeepSeek, Anthropic, OpenAI). Check against `/privacy`.
-   - Content rating.
-   - Target audience: learners can be 16–17.
-   - Screenshots and feature graphic.
+8. **Store listing** *(written; yours to paste and upload, and blocked on 8.1–8.3 plus the `/delete-account` page)*. Everything is in [`store-listing.md`](./store-listing.md).
+   - **Done.**
+     - The listing text: name, short and full description, category, contact and privacy URL. The character counts and every number in the copy are checked by `tests/store-listing.test.ts`.
+     - The Data safety answers, each one citing code.
+     - The App content answers: ads, app access, IARC, target audience (16–17 and 18+), and the rest.
+     - Seven phone screenshots and the feature graphic in `mobile/store/`, rendered from the real app with the store user agent, and their generators: `mobile/scripts/store-screenshots.mjs` and `store-feature-graphic.mjs`.
+   - **For you:** work through `store-listing.md` top to bottom in Play Console. Upload `mobile/store/screenshots/01…07` in order, `feature-graphic-1024x500.png` and `play-icon-512.png`.
+   - **The gaps that block review** (store-listing.md, "Policy gaps"). Each needs product code, so each is for a separate session. Designs:
+     1. **8.1 Web prices in the app** (blocks review). `Paywall` (`src/components/app/paywall.tsx:92-101`) shows "From R{price}/month … Compare plans" and an "Unlock with …" button. Every free user who opens Tutor or the sign scanner in the app sees it. The school settings `SchoolPlanPicker` (`src/components/schools/plan-picker.tsx:84`) shows school prices and "Choose".
+        - **Design.** In the store app, the paywall keeps the title, the description and the benefit list, and swaps the CTA for one line: "Not included in your account. Plans can't be bought in the app yet." That's the same sentence the billing page uses, with no link and no button.
+          - Mark the price line `web-only`, so it's hidden before paint.
+          - Choose the CTA with `useNativeShell()`. These are client-rendered signed-in pages, so there's no static-HTML flash, but check that in the test.
+          - In the app, render the school plan picker as the current plan only, with no prices or buttons.
+          - Give the `?buy=` upsell links in the app shell, today sheet, coach plan, study page, licence prep and progress page the same treatment, or point them at `/account/billing` with no `buy`.
+          - Fix the stale tour line in `src/components/onboarding/tutor-navigator.tsx:41` too: Free has licence prep.
+        - **Test:** extend `tests/native-shell-marketing.test.ts` to render `Paywall` and `SchoolPlanPicker` under the app user agent, and assert no `R\d`, no "Compare plans" and no buy link. Mutation-check it.
+     2. **8.2 Reporting AI output in the app** (blocks review; Play's AI-generated content policy). The tutor, the sign scanner and the `/api/coach` text (coach plan, session recap, second opinion) have no report control. The existing "Report this question" is a `mailto:` link, which leaves the app.
+        - **Design.** A small "Report" (flag icon) action on every AI reply: each assistant message in `tutor-chat.tsx`, the scanner result, and the coach blocks.
+          - It opens a `Dialog` with reasons (offensive or harmful, unsafe or wrong road advice, other) and an optional note, and sends in place with a "Thanks, we'll look at it" toast.
+          - `POST /api/ai-report`. It needs auth (demo mode accepts and drops), a per-IP and per-user limit, and a body of the surface, the model (the `x-tutor-provider` value), the reason, the note, and the reply text plus the learner's prompt, capped at about 4 KB.
+          - The route writes an append-only migration `ai_content_reports`. RLS lets a user insert their own rows only; the admin reads them through the service role. It then emails support through `sendEmail`, and lists reports in `/admin`.
+          - Keep the "AI answers can be wrong" caption.
+          - Reports are new collected data: add "Other in-app messages → stored, for app functionality and safety" to Data safety, and add a line to `/privacy`.
+     3. **8.3 `/privacy` disagrees with the code** (likely rejection). There are ten fixes, P1–P10, in store-listing.md §2.4: Vercel Analytics and Speed Insights, Cloudflare Turnstile, Upstash IP keys, PostHog's account link, errors and geo, no ads or payments in the Android app, tutor history kept on the device, the driving-school link, the `/delete-account` link, and naming the Android app. It's copy only; bump `PAGE_UPDATED["/privacy"]`.
+     4. **8.4 No privacy-policy link or not-affiliated line inside the app** (medium). In the Account page's "Help & support" card (`src/app/(app)/account/page.tsx:321`), add links to Privacy, Terms and About, plus one muted line: "K53 Mentor AI is independent and not affiliated with the Department of Transport, the RTMC or any testing centre." No `web-only`: it belongs in the app.
+   - **Not gaps:**
+     - In-app account deletion exists and works in the app. The web URL `/delete-account` is another session's (`claude/mobile-account-deletion`). The Data safety form needs that page live.
+     - "Shows ads" on the Free card is the known copy gap below.
+     - Confirm that PostHog session replay is off (owner action).
 
 ### C. Feature phases (details in `plan.md`)
 
@@ -88,6 +112,10 @@ Last updated: 14 December 2026 (items 6 and 7 merged in #142 and #143). Read `do
 | Create the Play Console developer account | 4 |
 | After the first Play upload: put the app-signing SHA-256 in Vercel's `ANDROID_APP_LINK_SHA256` and redeploy ([App Links](#app-links)) | 7 |
 | Change the Supabase **Reset Password** template to `token_hash` ([App Links](#app-links)) | 7 |
+| Fill in the Play listing, Data safety and App content from [`store-listing.md`](./store-listing.md), and upload `mobile/store/` graphics (after 8.1–8.3 are fixed and `/delete-account` is live) | 8 |
+| Pick the public contact email for the listing: the support inbox, never a personal address | 8 |
+| Create the two reviewer accounts on production (free; and one with the tutor, bought on the website), and put their credentials only in Play Console → App access | 8 |
+| Confirm PostHog session replay is off, and whether "discard client IP data" is on (it changes the Approximate location answer) | 8 |
 | Decide whether Play prices match web prices | 10 |
 | Decide iOS: Apple payments or no AI features | 12 |
 | *(Optional)* Allow `dl.google.com` in the Claude cloud environment so sessions can build the APK locally instead of waiting on CI | speed |

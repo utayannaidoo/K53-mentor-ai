@@ -1,6 +1,6 @@
 # K53 Mentor mobile apps — plan
 
-Status: **phase 1 started** (December 2026). For the current state, the ordered to-do list and the lessons so far, see [`handoff.md`](./handoff.md).
+Status: **phase 1 started** (December 2026). For the current state, the ordered to-do list and the lessons so far, see [`handoff.md`](./handoff.md). The Google Play listing, Data safety and App content answers, and the store-policy gaps are in [`store-listing.md`](./store-listing.md).
 
 ## Decisions
 
@@ -51,7 +51,7 @@ Remaining before Play internal testing:
   - A paid web account: the tutor works and no ads show
   - A free account: `/account/billing` shows no prices
 - [ ] **Signed release build.** Play App Signing with an upload key held outside the repo; a manual `bundleRelease` workflow that reads the keystore from GitHub secrets.
-- [ ] **Play Console.** Developer account, store listing (name, short/long description, screenshots, feature graphic), Data safety form, content rating, target audience (learners can be 16–17), privacy policy URL (`/privacy`).
+- [ ] **Play Console.** Developer account, store listing (name, short/long description, screenshots, feature graphic), Data safety form, content rating, target audience (learners can be 16–17), privacy policy URL (`/privacy`). All the answers and graphics are written: [`store-listing.md`](./store-listing.md), `mobile/store/`.
 
 Remaining before Play **production** review:
 - [ ] **`/pricing` and other marketing pages inside the app.** They are server-rendered with Paystack prices and buy buttons. The app starts at `/dashboard`, but marketing links can still reach them. Hide prices and CTAs in the shell, or keep navigation there out of the app.
