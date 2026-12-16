@@ -220,6 +220,15 @@ describe("the deleted-vs-kept lists match the migrations", () => {
     expect(refund.at(-1)?.action).toBe("set null");
   });
 
+  it("states PostHog's event retention and that it records no screens", async () => {
+    const { KEPT_AFTER_DELETION, ANALYTICS_RETENTION_MONTHS } = await import("@/lib/account/deletion-retention");
+    const posthog = KEPT_AFTER_DELETION.find((i) => i.data.includes("PostHog"));
+    expect(posthog?.outcome).toContain(`keeps events for ${ANALYTICS_RETENTION_MONTHS} months`);
+    expect(posthog?.outcome).toContain("never records your screen");
+    const analytics = fs.readFileSync(path.join(ROOT, "src/lib/analytics.ts"), "utf8");
+    expect(analytics).toMatch(/disable_session_recording: true/);
+  });
+
   it("states the outbox retention the refund cron enforces", async () => {
     const { KEPT_AFTER_DELETION } = await import("@/lib/account/deletion-retention");
     const { BILLING_EMAIL_RETENTION_DAYS } = await import("@/lib/billing/refund-retention");

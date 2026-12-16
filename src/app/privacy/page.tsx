@@ -2,6 +2,7 @@ import { PAGE_UPDATED } from "@/lib/page-dates";
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/legal-page";
 import { APP_NAME, BUSINESS } from "@/lib/constants";
+import { ANALYTICS_RETENTION_MONTHS } from "@/lib/account/deletion-retention";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -103,11 +104,13 @@ export default function PrivacyPage() {
           many people get stuck where. It records the pages you open and a short list of named
           actions (signing up, finishing a diagnostic, starting a checkout). We have turned off its
           automatic capture of every click and keystroke, so it only receives events we have named
-          deliberately. Once you sign in, those events are linked to your account ID, so your
-          visits on two devices count as one person. PostHog also receives reports of errors the
-          app runs into (the error message and the page it happened on) and the campaign tags
-          (such as utm_source) on the link that first brought you to us, and it works out your
-          approximate location (country and region) from your IP address.
+          deliberately, and it never records your screen. Once you sign in, those events are
+          linked to your account ID, so your visits on two devices count as one person. PostHog
+          also receives reports of errors the app runs into (the error message and the page it
+          happened on) and the campaign tags (such as utm_source) on the link that first brought
+          you to us, and it works out your approximate location (country and region) from your IP
+          address. PostHog keeps these events for {ANALYTICS_RETENTION_MONTHS} months and clears
+          older ones once a month.
         </p>
         <p>
           We also use Vercel Web Analytics and Speed Insights, on every page and in the Android

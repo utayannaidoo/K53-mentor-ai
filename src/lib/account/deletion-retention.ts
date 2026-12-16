@@ -18,6 +18,15 @@
 
 import { BILLING_EMAIL_RETENTION_DAYS } from "@/lib/billing/refund-retention";
 
+/**
+ * How long PostHog keeps analytics events: the project's event retention
+ * (PostHog → Project settings → Data retention, `project_retention_months`),
+ * set to 3 on 2026-12-16. PostHog clears older events once a month, so an
+ * event can outlive this by up to a month. Change it here and in PostHog
+ * together; /delete-account and /privacy both state it.
+ */
+export const ANALYTICS_RETENTION_MONTHS = 3;
+
 export type RetentionItem = {
   /** What the data is, in a learner's words. */
   data: string;
@@ -158,9 +167,9 @@ export const KEPT_AFTER_DELETION: RetentionItem[] = [
   {
     data: "Product analytics (PostHog)",
     outcome:
-      "Events are recorded under your internal account number, never your name or email. When you delete your account we ask our analytics provider (PostHog) to delete that record and its events; it removes the events in the background. Anything it still holds is removed when our analytics retention period ends.",
+      `Events are recorded under your internal account number, never your name or email. When you delete your account we ask our analytics provider (PostHog) to delete that record and its events; it removes the events in the background. Either way, PostHog keeps events for ${ANALYTICS_RETENTION_MONTHS} months and clears older ones once a month, so nothing it holds is more than about ${ANALYTICS_RETENTION_MONTHS + 1} months old. It never records your screen.`,
     source:
-      "lib/analytics.ts identify(userId); api/account/delete/route.ts after() → lib/analytics-server.ts forgetAnalyticsPerson (POSTHOG_PERSONAL_API_KEY + POSTHOG_PROJECT_ID; a no-op until set); PostHog project data retention as the backstop",
+      "lib/analytics.ts identify(userId); api/account/delete/route.ts after() → lib/analytics-server.ts forgetAnalyticsPerson (POSTHOG_PERSONAL_API_KEY + POSTHOG_PROJECT_ID; a no-op until set); PostHog project event retention = ANALYTICS_RETENTION_MONTHS (project_retention_months, checked 2026-12-16) as the backstop; analytics.ts disable_session_recording",
   },
   {
     data: "Messages already sent to the AI tutor",

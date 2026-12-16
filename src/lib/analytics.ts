@@ -56,6 +56,11 @@ function load(): Promise<void> {
           capture_pageview: false, // manual — see trackPageview
           capture_pageleave: true,
           autocapture: false, // explicit events only; keeps payloads and noise down
+          // Never record screens, even if session replay is switched on in the
+          // PostHog project. /privacy promises only named events, and the Play
+          // Data safety form declares no screen recording. It was on in the
+          // project and recording until 2026-12-16.
+          disable_session_recording: true,
           persistence: "localStorage",
         });
         return ph;

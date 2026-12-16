@@ -50,7 +50,17 @@ describe("/privacy matches the code (store-listing.md §2.4)", () => {
 
   it("was re-dated", async () => {
     const { PAGE_UPDATED } = await import("@/lib/page-dates");
-    expect(PAGE_UPDATED["/privacy"] >= "2026-12-15").toBe(true);
+    expect(PAGE_UPDATED["/privacy"] >= "2026-12-16").toBe(true);
+  });
+
+  it("says PostHog never records the screen, which analytics.ts enforces", () => {
+    expect(privacyText).toMatch(/it never records your screen/);
+    expect(read("src/lib/analytics.ts")).toMatch(/disable_session_recording: true/);
+  });
+
+  it("states PostHog's event retention", async () => {
+    const { ANALYTICS_RETENTION_MONTHS } = await import("@/lib/account/deletion-retention");
+    expect(privacyText).toContain(`PostHog keeps these events for ${ANALYTICS_RETENTION_MONTHS} months`);
   });
 
   it("no longer says Upstash keys only on the account", () => {
