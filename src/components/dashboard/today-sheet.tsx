@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { ReportAiOutput } from "@/components/ai/report-ai-output";
+import { canCheckoutWithPaystack, upgradeHref } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import { ArrowRight, Check, Flag, Lock, Minus, TrendingDown, TrendingUp, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { categoryMastery } from "@/lib/dashboard/mastery";
@@ -124,6 +127,9 @@ export function TodaySheet({
   /** Present only once practice has measured every section. */
   passChance: PassChanceStory | null;
 }) {
+  // Store apps sell nothing: locked rows go to billing with no `?buy=`, and
+  // the "unlock it" link isn't there (src/lib/native/shell.ts).
+  const shell = useNativeShell();
   const strip = React.useMemo(
     () => buildDayStrip({ activeDays, testDate }),
     [activeDays, testDate],
@@ -324,6 +330,11 @@ export function TodaySheet({
           {rationale ? (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-balance">
               {rationale}
+              {/* The coach's words (/api/coach): reportable in place, per
+                  Play's AI-generated content policy. */}
+              {typeof rationale === "string" ? (
+                <ReportAiOutput surface="coach_plan" reply={rationale} className="-my-2 ml-1 align-middle" />
+              ) : null}
             </p>
           ) : null}
 
@@ -334,7 +345,7 @@ export function TodaySheet({
               return (
                 <li key={task.id}>
                   <Link
-                    href={locked ? "/account/billing?buy=premium" : task.href}
+                    href={locked ? upgradeHref("premium", shell) : task.href}
                     className="group flex items-center gap-3 py-2.5 transition-colors duration-200 ease-soft hover:text-primary"
                   >
                     <span
@@ -381,10 +392,15 @@ export function TodaySheet({
 
           {planLocked && (
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Lock className="h-3 w-3" /> The full daily plan is a Premium feature —{" "}
-              <Link href="/account/billing?buy=premium" className="font-medium text-primary hover:underline">
-                unlock it
-              </Link>
+              <Lock className="h-3 w-3" /> The full daily plan is a Premium feature
+              {canCheckoutWithPaystack(shell) ? (
+                <span className="web-only">
+                  {" "}—{" "}
+                  <Link href={upgradeHref("premium", shell)} className="font-medium text-primary hover:underline">
+                    unlock it
+                  </Link>
+                </span>
+              ) : null}
             </p>
           )}
 

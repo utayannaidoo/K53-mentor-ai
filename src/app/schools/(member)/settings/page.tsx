@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,7 @@ import {
 } from "@/app/schools/actions";
 import { CloseSchoolForm } from "@/components/schools/close-school-form";
 import { EXPORT_KINDS } from "@/lib/schools/export";
+import { canCheckoutWithPaystack, parseNativeShell } from "@/lib/native/shell";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -84,6 +86,10 @@ export default async function SchoolSettings() {
 
   // The demo shows the picker so it can be seen; choosing explains itself there.
   const billingOpen = !isSupabaseConfigured || isSchoolBillingConfigured();
+  // A store app sells nothing and never opens Paystack (store billing rules,
+  // src/lib/native/shell.ts). This page is rendered per request, so the
+  // user agent is known here and the app gets its version with no flash.
+  const inStoreApp = !canCheckoutWithPaystack(parseNativeShell((await headers()).get("user-agent")));
   const pickerIntro = paidRunning
     ? school.cancelAtPeriodEnd
       ? `Your plan stops renewing${school.currentPeriodEnd ? ` on ${formatDate(school.currentPeriodEnd)}` : ""}. Choose a plan to keep going — it starts a new billing period today.`
@@ -141,9 +147,9 @@ export default async function SchoolSettings() {
           <Card className={cn(glass, "space-y-4 p-5")}>
             <div>
               <h3 className="font-display text-base font-semibold">
-                {paidRunning ? "Change plan" : "Choose a plan"}
+                {inStoreApp ? "Your plan" : paidRunning ? "Change plan" : "Choose a plan"}
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">{pickerIntro}</p>
+              {inStoreApp ? null : <p className="mt-1 text-sm text-muted-foreground">{pickerIntro}</p>}
             </div>
             {billingOpen ? (
               <SchoolPlanPicker
@@ -162,8 +168,9 @@ export default async function SchoolSettings() {
               <div className="space-y-2 border-t border-border/50 pt-4">
                 {school.status === "past_due" ? (
                   <p className="text-sm text-danger">
-                    Your last payment didn&apos;t go through. Put a new card on the plan and Paystack
-                    will try again — the workspace keeps working in the meantime.
+                    {inStoreApp
+                      ? "Your last payment didn't go through. The workspace keeps working in the meantime."
+                      : "Your last payment didn't go through. Put a new card on the plan and Paystack will try again — the workspace keeps working in the meantime."}
                   </p>
                 ) : null}
                 <SchoolBillingActions

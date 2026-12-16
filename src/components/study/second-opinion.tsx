@@ -3,6 +3,7 @@
 import * as React from "react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ReportAiOutput } from "@/components/ai/report-ai-output";
 import { localSecondOpinion } from "@/lib/ai/coach";
 import type { Question } from "@/types";
 
@@ -20,6 +21,7 @@ export function SecondOpinion({
 }) {
   const [phase, setPhase] = React.useState<"idle" | "loading" | "done">("idle");
   const [text, setText] = React.useState("");
+  const [model, setModel] = React.useState<string | undefined>(undefined);
 
   async function ask() {
     setPhase("loading");
@@ -38,6 +40,7 @@ export function SecondOpinion({
       });
       const j = res.ok ? await res.json() : null;
       setText(j?.text && typeof j.text === "string" ? j.text : localSecondOpinion(data));
+      if (typeof j?.model === "string") setModel(j.model);
     } catch {
       setText(localSecondOpinion(data));
     }
@@ -71,6 +74,9 @@ export function SecondOpinion({
         <Sparkles className="h-3.5 w-3.5" /> Another way to see it
       </p>
       <p className="mt-1.5 text-sm leading-relaxed text-foreground">{text}</p>
+      <div className="-mb-1.5 mt-1 flex justify-end">
+        <ReportAiOutput surface="second_opinion" reply={text} prompt={question.prompt} provider={model} />
+      </div>
     </div>
   );
 }

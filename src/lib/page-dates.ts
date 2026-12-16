@@ -29,7 +29,7 @@ export const PAGE_UPDATED = {
   "/about": "2026-11-18",
   "/sources": "2026-11-18",
   "/contact": "2026-12-14",
-  "/privacy": "2026-12-14",
+  "/privacy": "2026-12-15",
   "/terms": "2026-08-08",
   "/refunds": "2026-08-08",
   // Play's Data safety "Delete account URL" (docs/mobile/handoff.md).

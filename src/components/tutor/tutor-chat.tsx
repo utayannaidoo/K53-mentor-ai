@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog } from "@/components/ui/dialog";
 import { Paywall } from "@/components/app/paywall";
+import { ReportAiOutput } from "@/components/ai/report-ai-output";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { useStudyStore } from "@/hooks/use-study-store";
 import { cn, formatDate, formatZar } from "@/lib/utils";
@@ -22,7 +23,7 @@ import { fileToScaledBase64, type EncodedImage } from "@/lib/image";
 import { MarkdownLazy } from "@/components/tutor/markdown-lazy";
 import { track } from "@/lib/analytics";
 import { NaviAvatar } from "@/components/shared/navi-avatar";
-import { canCheckoutWithPaystack } from "@/lib/native/shell";
+import { canCheckoutWithPaystack, currentNativeShell } from "@/lib/native/shell";
 import { useNativeShell } from "@/hooks/use-native-shell";
 
 export interface InitialContext {
@@ -290,9 +291,13 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
           setCapNotice({ canTopUp });
           appendTutorMessage(id, {
             role: "assistant",
-            content: canTopUp
-              ? "You've used all of today's messages. Grab a top-up pack below and we can keep going right away — otherwise I'm back tomorrow."
-              : "You've used all of today's tutor messages on your plan. Upgrade for a bigger daily allowance, or come back tomorrow — your questions will keep.",
+            // A store app sells neither packs nor plans, so there it only
+            // says when the messages come back (lib/native/shell).
+            content: !canCheckoutWithPaystack(currentNativeShell())
+              ? "You've used all of today's tutor messages on your plan. I'm back tomorrow — your questions will keep."
+              : canTopUp
+                ? "You've used all of today's messages. Grab a top-up pack below and we can keep going right away — otherwise I'm back tomorrow."
+                : "You've used all of today's tutor messages on your plan. Upgrade for a bigger daily allowance, or come back tomorrow — your questions will keep.",
             model: "local",
           });
           return;
@@ -324,6 +329,7 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
       }
 
       const model = res.headers.get("x-tutor-model") ?? "local";
+      const provider = res.headers.get("x-tutor-provider") ?? "local";
       // Basic mode: the server answered from study notes without metering the
       // message, so return the optimistic client count and say what happened
       // rather than letting a paid learner wonder why Navi got simpler.
@@ -335,7 +341,7 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
       // Recorded once per answered message, before the body is read, so a
       // reply the learner abandons mid-stream still counts as served.
       track("tutor_message_sent", {
-        provider: res.headers.get("x-tutor-provider") ?? "local",
+        provider,
         model,
         tier: state.tier,
         context: sessionCtx?.type ?? "none",
@@ -350,6 +356,7 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
             ? text.trim() + basicNote
             : "Sorry — I had trouble responding just then. Please try again.",
           model,
+          provider,
         });
         return;
       }
@@ -371,6 +378,7 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
           ? acc.trim() + basicNote
           : "Sorry — I had trouble responding just then. Please try again.",
         model,
+        provider,
       });
     } catch {
       // The optimistic send already counted against the client-side daily
@@ -541,7 +549,7 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
               </div>
             ))}
 
-          {messages.map((m) => (
+          {messages.map((m, i) => (
             <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
               {m.role === "assistant" ? (
                 <div className="glass-subtle max-w-[85%] animate-fade-in rounded-2xl rounded-tl-sm px-4 py-3">
@@ -549,6 +557,16 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
                     <NaviAvatar decorative className="h-4 w-4" /> Navi
                   </div>
                   <MarkdownLazy>{m.content}</MarkdownLazy>
+                  {/* Play's AI-generated content policy: every AI reply can be
+                      reported in place. The question behind it goes along. */}
+                  <div className="-mb-1.5 -mr-2 mt-1 flex justify-end">
+                    <ReportAiOutput
+                      surface="tutor"
+                      reply={m.content}
+                      prompt={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
+                      provider={m.provider ?? m.model}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="max-w-[85%] animate-fade-in break-words rounded-2xl rounded-tr-sm bg-gradient-to-br from-primary to-primary-light px-4 py-3 text-sm text-primary-foreground shadow-[0_8px_22px_-10px_hsl(var(--primary)/0.6)]">
@@ -614,6 +632,9 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
                   }
                   cta={state.tier === "premium_plus" ? "Manage plan" : "See Premium Plus"}
                   href={state.tier === "premium_plus" ? "/account/billing" : undefined}
+                  // Premium Plus already has everything: in the app there's
+                  // nothing to say beyond "they reset tomorrow".
+                  storeAppNote={state.tier === "premium_plus" ? null : undefined}
                 />
               )}
             </div>

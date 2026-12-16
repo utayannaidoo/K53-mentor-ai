@@ -37,8 +37,8 @@ const TOUR_STEPS: readonly NaviGuideStep[] = [
   {
     target: "[data-tutorial='licence-prep-nav']",
     eyebrow: "The next licence",
-    title: "Licence Prep is always visible, even before you pay",
-    body: "You can see the full yard-test menu now. If you are on Free, the lessons stay locked after the tour and the cards take you to the plan that unlocks them.",
+    title: "Licence Prep walks you through the yard test",
+    body: "Every yard-test lesson is open on every plan, Free included. Pick a manoeuvre and follow it step by step, at your own pace.",
   },
   {
     target: "[data-tutorial='account-nav']",

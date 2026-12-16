@@ -944,3 +944,41 @@ export function buildRefundOperatorEmail(input: {
     "If repaid outside Paystack, record the manual repayment so it cannot be refunded again."].join("\n\n");
   return { subject, text, html: `<pre style="white-space:pre-wrap;font-family:Arial,sans-serif;line-height:1.6">${esc(text)}</pre>` };
 }
+
+/**
+ * A learner reported an AI reply (POST /api/ai-report). Goes to SUPPORT_EMAIL,
+ * never to a customer. The row in ai_content_reports is the record; this is
+ * the nudge to go and read it. Plain and escaped, like the other operator mail.
+ */
+export function buildAiReportEmail(input: {
+  surface: string;
+  reason: string;
+  provider: string | null;
+  note: string | null;
+  prompt: string | null;
+  reply: string;
+  userId: string;
+}): EmailContent {
+  const subject = `AI output reported: ${input.reason} (${input.surface})`;
+  const lines = [
+    `A learner reported an AI reply in the app.`,
+    ``,
+    `Where: ${input.surface}`,
+    `Reason: ${input.reason}`,
+    `Provider: ${input.provider ?? "(not known)"}`,
+    `Account: ${input.userId}`,
+    `Their note: ${input.note || "(none)"}`,
+    ``,
+    `What they asked:`,
+    input.prompt || "(not sent)",
+    ``,
+    `The reply:`,
+    input.reply,
+    ``,
+    `Every report is listed at /admin/ai-reports.`,
+  ];
+  const html =
+    `<pre style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;` +
+    `line-height:1.6;color:#1d2724;white-space:pre-wrap;">${esc(lines.join("\n"))}</pre>`;
+  return { subject, html, text: lines.join("\n") };
+}

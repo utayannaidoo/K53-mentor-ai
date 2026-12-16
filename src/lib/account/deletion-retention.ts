@@ -52,6 +52,13 @@ export const DELETED_ON_DELETION: RetentionItem[] = [
     source: "0001 tutor_conversations → CASCADE; tutor_messages → tutor_conversations CASCADE",
   },
   {
+    data: "Reports you sent about an AI answer",
+    outcome:
+      "Deleted immediately from our database. When you sent a report, a copy went to our support inbox: it holds the reported text and your internal account number, not your name or email.",
+    source:
+      "0048 ai_content_reports → CASCADE; api/ai-report/route.ts emails buildAiReportEmail (userId, prompt, reply) to SUPPORT_EMAIL",
+  },
+  {
     data: "Reminders and in-app notifications",
     outcome: "Deleted immediately.",
     source: "0001 notifications → CASCADE",

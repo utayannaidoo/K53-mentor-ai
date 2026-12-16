@@ -152,13 +152,13 @@ const LICENCE_PREP_STEPS: readonly NaviGuideStep[] = [
     target: "[data-tutorial='licence-eye-test']",
     eyebrow: "Know the admin step",
     title: "Try the DLTC-style eye-test screener",
-    body: "The eye-test entry explains the tumbling-E check you face before booking. The full interactive screener is part of Premium Plus.",
+    body: "The eye-test entry explains the tumbling-E check you face before booking, and the screener is free on every plan.",
   },
   {
     target: "[data-tutorial='licence-modules']",
     eyebrow: "Practise the yard",
-    title: "Every module is visible before you upgrade",
-    body: "Browse the manoeuvres, time estimates and step counts now. On Free, the modules remain a clear preview and their lock sends you to plans; a paid entitlement is required to open the lessons.",
+    title: "Every manoeuvre, step by step",
+    body: "Browse the manoeuvres, time estimates and step counts, then open any lesson. Every module is included on every plan, Free too.",
   },
 ];
 
@@ -186,7 +186,7 @@ const ACCOUNT_STEPS: readonly NaviGuideStep[] = [
     target: "[data-tutorial='account-plan']",
     eyebrow: "Your plan",
     title: "Manage billing without losing your progress",
-    body: "This is where you can compare plans, upgrade and manage an active subscription. Paid access comes from the confirmed server subscription; the tour never unlocks anything by itself.",
+    body: "This shows your plan and what it includes, and lets you manage an active subscription. Paid access comes from the confirmed server subscription; the tour never unlocks anything by itself.",
   },
   {
     target: "[data-tutorial='account-study-profile']",

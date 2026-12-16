@@ -22,7 +22,10 @@ export const metadata: Metadata = {
 // queue that was already paid.
 export const dynamic = "force-dynamic";
 
-const TABS = [{ href: "/admin/refunds", label: "Refunds" }];
+const TABS = [
+  { href: "/admin/refunds", label: "Refunds" },
+  { href: "/admin/ai-reports", label: "AI reports" },
+];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const email = await adminEmail();

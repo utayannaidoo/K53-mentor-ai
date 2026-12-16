@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       updated={PAGE_UPDATED["/privacy"]}
-      intro={`This policy explains what ${APP_NAME} collects, why we collect it, and the choices you have. We collect as little as we can get away with — your study data exists to teach you, not to sell you.`}
+      intro={`This policy explains what ${APP_NAME} collects, why we collect it, and the choices you have. We collect as little as we can get away with — your study data exists to teach you, not to sell you. It covers the ${APP_NAME} website and the K53 Mentor Android app, which is the same service.`}
     >
       <section>
         <h2>What we collect</h2>
@@ -39,7 +39,21 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Tutor conversations</strong> — messages you send to the AI tutor, used to
-            generate replies and keep your conversation history.
+            generate replies. Your conversation history is kept on your device, not on our
+            servers: we don&apos;t store the text of your messages or of the replies.
+          </li>
+          <li>
+            <strong>Reports of AI replies</strong> — if you report a reply from the tutor, the sign
+            scanner or the coach, we keep that reply, the question you asked, the reason you chose
+            and your note, with your account, so we can check it and fix the answer. A report is
+            deleted with your account.
+          </li>
+          <li>
+            <strong>Your driving school, if you link to it</strong> — if a driving school gives you
+            a link code and you enter it and agree, that school can see your readiness score (and
+            the day it was last updated) and how strong you are in each question category. It
+            can&apos;t see your answers, your tutor conversations or when you study. You or the
+            school can end the link at any time, and deleting your account ends it.
           </li>
         </ul>
       </section>
@@ -48,8 +62,9 @@ export default function PrivacyPage() {
         <h2>Where your data lives</h2>
         <p>
           Your study data is stored locally in your browser and, on a full account, synced to our
-          database (hosted on Supabase) so you can continue on other devices. In the local demo
-          mode, everything stays in your browser — clearing your browser data erases it.
+          database (hosted on Supabase) so you can continue on other devices. Tutor conversations
+          are the exception: they stay on the device you had them on. In the local demo mode,
+          everything stays in your browser — clearing your browser data erases it.
         </p>
       </section>
 
@@ -58,6 +73,7 @@ export default function PrivacyPage() {
         <p>
           Payments are processed by Paystack. Your card number never touches our servers — we receive
           only confirmation of payment and the subscription status needed to unlock your plan.
+          Nothing can be bought in the Android app: it takes no payments and never opens Paystack.
         </p>
       </section>
 
@@ -87,7 +103,19 @@ export default function PrivacyPage() {
           many people get stuck where. It records the pages you open and a short list of named
           actions (signing up, finishing a diagnostic, starting a checkout). We have turned off its
           automatic capture of every click and keystroke, so it only receives events we have named
-          deliberately. We do not sell your data, and we do not give advertisers your name, email
+          deliberately. Once you sign in, those events are linked to your account ID, so your
+          visits on two devices count as one person. PostHog also receives reports of errors the
+          app runs into (the error message and the page it happened on) and the campaign tags
+          (such as utm_source) on the link that first brought you to us, and it works out your
+          approximate location (country and region) from your IP address.
+        </p>
+        <p>
+          We also use Vercel Web Analytics and Speed Insights, on every page and in the Android
+          app. They count page views and record the country (from your IP address), the kind of
+          device and browser, and how quickly pages load.
+        </p>
+        <p>
+          We do not sell your data, and we do not give advertisers your name, email
           address, study results or tutor conversations.
         </p>
       </section>
@@ -97,7 +125,8 @@ export default function PrivacyPage() {
         <p>
           The Free plan is paid for by adverts from Google AdSense, shown inside the app and on our
           public pages, such as the home page, guides and road-sign pages. Signed in on a paid plan,
-          you see no adverts and no advertising code is loaded at all.
+          you see no adverts and no advertising code is loaded at all. The Android app shows no
+          adverts on any plan.
         </p>
         <p>
           We ask Google for <strong>non-personalised</strong> adverts only. That means the adverts
@@ -141,8 +170,14 @@ export default function PrivacyPage() {
             data.
           </li>
           <li>
-            <strong>Vercel</strong> — hosting. Processes the requests your browser makes, including
-            your IP address.
+            <strong>Vercel</strong> — hosting, Web Analytics and Speed Insights. Processes the
+            requests your browser makes, including your IP address, and counts page views and page
+            speed as described above.
+          </li>
+          <li>
+            <strong>Cloudflare (Turnstile)</strong> — a bot check when you sign up, reset your
+            password or ask for a new confirmation email. Receives your IP address and signals from
+            your browser that tell a person from a bot.
           </li>
           <li>
             <strong>Paystack</strong> — payments and subscription status. Handles your card details
@@ -168,8 +203,9 @@ export default function PrivacyPage() {
             from your browser. Not used on paid plans.
           </li>
           <li>
-            <strong>Upstash</strong> — usage limits. Holds a counter keyed to your account ID so the
-            AI features can enforce a daily allowance.
+            <strong>Upstash</strong> — usage limits. Holds counters keyed to your account ID or your
+            IP address, so the AI features can enforce a daily allowance and nobody can flood the
+            sign-in, email or AI features.
           </li>
         </ul>
       </section>

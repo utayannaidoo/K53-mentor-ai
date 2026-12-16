@@ -24,7 +24,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { AccountNavigator } from "@/components/onboarding/route-navigator";
 import { SupportLink } from "@/components/shared/support-link";
-import { SUPPORT_EMAIL } from "@/lib/constants";
+import { NOT_AFFILIATED, SUPPORT_EMAIL } from "@/lib/constants";
 
 function AccountInner() {
   const router = useRouter();
@@ -329,12 +329,29 @@ function AccountInner() {
           Email <SupportLink subject="K53 Mentor — I need help">{SUPPORT_EMAIL}</SupportLink> and a
           real person will answer.
         </p>
+        {/* The policies, reachable from inside the app (Play's User Data
+            policy) — the app shell has no footer. Not `web-only`: they belong
+            in the app. */}
         <Link
           href="/contact"
-          className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
+          className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline"
         >
           More ways to reach us
         </Link>
+        <nav aria-label="Policies" className="flex flex-wrap gap-x-5 text-sm font-medium">
+          {[
+            { href: "/privacy", label: "Privacy" },
+            { href: "/terms", label: "Terms" },
+            { href: "/about", label: "About" },
+          ].map((l) => (
+            <Link key={l.href} href={l.href} className="inline-flex min-h-10 items-center text-primary hover:underline">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mt-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+          {NOT_AFFILIATED}
+        </p>
       </Card>
 
       {/* Danger zone */}

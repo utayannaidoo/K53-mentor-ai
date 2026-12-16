@@ -85,6 +85,23 @@ export function offersGoogleSignIn(shell: NativeShell | null): boolean {
   return shell === null;
 }
 
+/**
+ * The one line a store app shows where the website offers a plan: the same
+ * sentence as the billing page's Free card, with nothing to tap. Google Play
+ * and the App Store forbid prices or links that steer an app's users to buy
+ * elsewhere (docs/mobile/store-listing.md, "Policy gaps" 1).
+ */
+export const STORE_APP_NOT_FOR_SALE = "Not included in your account. Plans can't be bought in the app yet.";
+
+/**
+ * Where an upgrade link sends a learner. A browser goes straight into that
+ * plan's checkout (`?buy=`); a store app goes to the billing page with no
+ * purchase intent, which shows what the account has and sells nothing.
+ */
+export function upgradeHref(plan: "premium" | "premium_plus", shell: NativeShell | null): string {
+  return canCheckoutWithPaystack(shell) ? `/account/billing?buy=${plan}` : "/account/billing";
+}
+
 /** The error code a Paystack route answers a store app with. */
 export const STORE_APP_CHECKOUT_ERROR = "store_app";
 

@@ -24,6 +24,8 @@ import { RankLedger } from "@/components/engagement/rank-ledger";
 import { ShareCard } from "@/components/engagement/share-card";
 import { StudyHeatmap } from "@/components/engagement/study-heatmap";
 import { useStudyStore } from "@/hooks/use-study-store";
+import { canCheckoutWithPaystack, upgradeHref } from "@/lib/native/shell";
+import { useNativeShell } from "@/hooks/use-native-shell";
 import {
   achievementInputs,
   achievementViews,
@@ -68,6 +70,9 @@ const STREAK_MILESTONES = [
 
 export default function ProgressPage() {
   const { state, readiness, baseline } = useStudyStore();
+  // Store apps sell nothing: no upgrade buttons (src/lib/native/shell.ts).
+  const shell = useNativeShell();
+  const sellsPlans = canCheckoutWithPaystack(shell);
 
   const totalSeconds = state.sessions.reduce((s, x) => s + x.durationSeconds, 0);
   // Questions actually attempted. A timed mock records every slot at submit,
@@ -369,12 +374,14 @@ export default function ProgressPage() {
                   When you answer best, which category is climbing fastest, and how long you
                   actually sit down for.
                 </p>
-                <Link
-                  href="/account/billing?buy=premium_plus"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                >
-                  Upgrade
-                </Link>
+                {sellsPlans ? (
+                  <Link
+                    href={upgradeHref("premium_plus", shell)}
+                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "web-only")}
+                  >
+                    Upgrade
+                  </Link>
+                ) : null}
               </div>
             )}
           </Band>
@@ -559,12 +566,14 @@ export default function ProgressPage() {
                 {hiddenPoints} earlier {hiddenPoints === 1 ? "day" : "days"} of history is kept, but
                 not shown on Free.
               </p>
-              <Link
-                href="/account/billing?buy=premium"
-                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "shrink-0")}
-              >
-                <Lock className="h-3 w-3" /> See it all
-              </Link>
+              {sellsPlans ? (
+                <Link
+                  href={upgradeHref("premium", shell)}
+                  className={cn(buttonVariants({ size: "sm", variant: "outline" }), "web-only shrink-0")}
+                >
+                  <Lock className="h-3 w-3" /> See it all
+                </Link>
+              ) : null}
             </Band>
           )}
 
