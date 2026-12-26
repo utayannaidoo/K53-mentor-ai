@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { NaviGuide, type NaviGuideStep } from "@/components/onboarding/navi-guide";
 import { useStudyStore } from "@/hooks/use-study-store";
+import { hasFeature } from "@/lib/billing/plans";
 
 const STUDY_STEPS: readonly NaviGuideStep[] = [
   {
@@ -38,10 +39,16 @@ const STUDY_STEPS: readonly NaviGuideStep[] = [
   },
 ];
 
-/** Opens only from Navi's first-run route and hands the learner to the AI tutor next. */
+/**
+ * Opens only from Navi's first-run route. Next stop is the AI tutor for plans
+ * that include it, and Progress for everyone else: on Free the tutor page is
+ * an upgrade card, and a tour panel on top of it hid the very button it was
+ * there to show while describing prompts and a message box that aren't there.
+ */
 export function StudyNavigator() {
   const router = useRouter();
-  const { completeFirstRunTour } = useStudyStore();
+  const { state, completeFirstRunTour } = useStudyStore();
+  const tutorIncluded = hasFeature(state.tier, "tutor");
   const [active, setActive] = React.useState(false);
 
   React.useEffect(() => {
@@ -58,7 +65,8 @@ export function StudyNavigator() {
 
   const finish = () => {
     setActive(false);
-    router.push("/tutor?tour=1");
+    if (tutorIncluded) router.push("/tutor?tour=1");
+    else router.push("/dashboard/progress?tour=1");
   };
 
   return (
@@ -66,7 +74,7 @@ export function StudyNavigator() {
       steps={STUDY_STEPS}
       onDismiss={dismiss}
       onFinish={finish}
-      finishLabel="Meet Navi"
+      finishLabel={tutorIncluded ? "Meet Navi" : "See my progress"}
       label="Navi's Study tour"
       tourId="study"
     />
