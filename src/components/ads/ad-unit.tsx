@@ -49,9 +49,9 @@ const PLACEHOLDER_HEIGHT = "min-h-[250px] sm:min-h-[100px]";
  * no border, no held space. Google marks an answered request on the <ins>
  * (data-ad-status), but a blocked one, or one from an account still waiting for
  * approval, may get no answer at all. The label and frame used to show from the
- * start, so every guide carried two empty boxes headed "Advertisement", which is
- * what an AdSense reviewer saw. The cost is that the page below moves when an ad
- * arrives; requesting it 400px early keeps most of that off screen.
+ * start, which would have left two empty boxes headed "Advertisement" on every
+ * guide. The cost is that the page below moves when an ad arrives; requesting it
+ * 400px early keeps most of that off screen.
  *
  * Ads are requested non-personalised. Learners here can be 16 or 17, and there
  * is no consent banner; contextual ads need neither. Serving personalised ads

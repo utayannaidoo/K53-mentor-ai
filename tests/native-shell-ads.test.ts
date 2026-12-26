@@ -86,8 +86,8 @@ describe("AdUnit and the store app", () => {
 /**
  * An ad request can be blocked, or go unanswered while the AdSense account waits
  * for approval, and then Google never writes data-ad-status. The slot used to
- * show its label and a bordered box from the start, so every guide carried two
- * empty boxes headed "Advertisement". jsdom loads no stylesheet, so this pins the
+ * show its label and a bordered box from the start, which would leave two empty
+ * "Advertisement" boxes on every guide. jsdom loads no stylesheet, so this pins the
  * classes that keep an unfilled slot bare.
  */
 describe("AdUnit before Google fills it", () => {

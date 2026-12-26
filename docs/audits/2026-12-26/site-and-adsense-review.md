@@ -14,10 +14,14 @@ follows is our reading of the site, not something Google said.
 | The blue "50" disc was published as a maximum speed limit. It is a minimum speed, and the library had no real speed-limit sign | Fixed |
 | The three robot pictures were identical, with every lamp lit | Fixed |
 | The road-markings guide described a yield line as triangles | Fixed |
-| Every guide carried two empty "Advertisement" boxes, and other public pages one, when no ad filled | Fixed |
 | None of the 23 guides had a picture, including the ones about signs | Six fixed |
 | `k53-road-signs-explained` had under 500 words of its own | Now about 1,180, with a FAQ and an official source |
 | `/pricing` and the welcome email promoted the retired diagnostic | Fixed |
+
+The ad slots were not a cause. `NEXT_PUBLIC_ADSENSE_SLOT_APP` is unset on the live
+site, so no slot has been rendering there. Once it is set, an unanswered ad request
+would have left empty "Advertisement" boxes on the public pages, and that is fixed
+ahead of time.
 
 The 151 near-identical sign pages, probably the largest cause, were already merged
 into three family pages in November. Google has to recrawl the old addresses before
@@ -54,6 +58,12 @@ a review can take that into account.
    words of its own.
 5. Request one review. Asking again with nothing changed will probably get the same answer.
 
+## After approval
+
+The live site cannot show an ad yet, approved or not. Create a responsive display
+unit in AdSense, set its numeric id as `NEXT_PUBLIC_ADSENSE_SLOT_APP` for Production
+in Vercel, and redeploy, because the value is built into the page scripts.
+
 ## Follow-ups, not done here
 
 - 15 in-app sign questions still use an extracted caption as the right answer
@@ -70,4 +80,9 @@ a review can take that into account.
 Typecheck, lint, the full test suite and the production build pass. Axe reports 0
 serious or critical issues on 69 prerendered pages. All 47 sitemap pages have one h1,
 a unique title and description, the AdSense meta tag and no broken links. The changed
-pages were viewed in light, dark and phone layouts. Not checked here: the live site.
+pages were viewed in light, dark and phone layouts.
+
+Live site, before this branch is deployed: `ads.txt` carries the publisher id, all 47
+sitemap pages return 200 with the AdSense meta tag and a matching canonical, none is
+noindexed, the three old sign addresses sampled redirect permanently, and `www`
+redirects to the bare domain.
