@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { NaviGuide, type NaviGuideStep } from "@/components/onboarding/navi-guide";
 import { useStudyStore } from "@/hooks/use-study-store";
+import { hasFeature } from "@/lib/billing/plans";
 
 /**
  * A route-local part of Navi's first-run tour. The URL flag makes each page
@@ -84,11 +85,14 @@ const TUTOR_STEPS: readonly NaviGuideStep[] = [
     target: "[data-tutorial='tutor-composer']",
     eyebrow: "Ask your way",
     title: "Type your own road question here",
-    body: "Describe the rule, sign or situation in your own words. Free includes a small allowance; paid plans keep the full coaching loop open with a larger daily allowance.",
+    body: "Describe the rule, sign or situation in your own words. Your plan includes a set number of messages a day, and the count is shown under this box.",
   },
 ];
 
+/** Only for plans that include the tutor; the Study tour skips it otherwise. */
 export function TutorPageNavigator() {
+  const { state } = useStudyStore();
+  if (!hasFeature(state.tier, "tutor")) return null;
   return (
     <RouteNavigator
       tourId="tutor"
@@ -118,13 +122,13 @@ const PROGRESS_STEPS: readonly NaviGuideStep[] = [
     target: "[data-tutorial='progress-habit']",
     eyebrow: "Build a habit",
     title: "Your study rhythm lives here",
-    body: "The heatmap, streak and time studied show the habit behind the score. Free keeps a short recent window; paid plans retain the full history and advanced rhythm insights.",
+    body: "The heatmap, streak and time studied show the habit behind the score. Your full history is kept on every plan, Free included.",
   },
   {
     target: "[data-tutorial='progress-record']",
     eyebrow: "Keep the evidence",
     title: "Mocks and your Driving Passport complete the picture",
-    body: "Mock results show how you perform under pressure, while the shareable passport gives you a compact progress snapshot. Locked history is previewed here and does not unlock until the plan does.",
+    body: "Mock results show how you perform under pressure, while the shareable passport gives you a compact progress snapshot.",
   },
 ];
 

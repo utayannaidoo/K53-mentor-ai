@@ -243,7 +243,11 @@ export type AnalyticsEvent =
   | "navi_tour_completed"
   | "navi_tour_skipped"
   | "today_plan_started"
+  /** The upgrade card rendered. Says nothing about whether anyone saw it. */
   | "paywall_viewed"
+  /** Its button was in plain view for about a second (hooks/use-seen.ts). */
+  | "paywall_cta_seen"
+  /** `button` is "unlock" (the main one) or "compare" (Compare plans). */
   | "paywall_cta_clicked"
   | "landing_preview_interacted"
   /** The ungated /free-quiz reached its result screen. */

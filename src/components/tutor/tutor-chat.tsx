@@ -191,11 +191,24 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
     }
   }
 
+  const cap = usageFor("tutor");
+  const blocked = !cap.allowed;
+  // The tutor isn't part of the free plan, so a free learner gets the upgrade
+  // card as the page itself, not wedged into a chat they can't type in.
+  const locked = blocked && state.tier === "free";
+  // Conversations from when Free included messages (or from a past plan) stay
+  // readable. Empty ones, opened by tapping "Ask the tutor", aren't history.
+  const savedThreads = locked
+    ? state.tutorThreads.filter((t) => t.messages.length > 0)
+    : state.tutorThreads;
+
   // One-time init: open a context thread, or resume the latest.
   React.useEffect(() => {
     if (initRef.current || !ready) return;
     initRef.current = true;
-    if (initial) {
+    if (locked) {
+      setThreadId(savedThreads[0]?.id ?? null);
+    } else if (initial) {
       const id = createTutorThread({
         title: initial.label ?? "Navi",
         contextLabel: initial.label,
@@ -210,8 +223,6 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
 
   const thread = state.tutorThreads.find((t) => t.id === threadId) ?? null;
   const messages = thread?.messages ?? [];
-  const cap = usageFor("tutor");
-  const blocked = !cap.allowed;
   // Image (vision) input is a paid capability — mirror the server gate in
   // /api/tutor so free-tier learners aren't offered a control that the server
   // would ignore. The scanner feature is the same gate used across the app.
@@ -415,12 +426,12 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
   /** The same list the sidebar shows, so the phone sheet can't drift from it. */
   const threadList = (
     <div className="space-y-1">
-      {state.tutorThreads.length === 0 && (
+      {savedThreads.length === 0 && (
         <p className="px-2 py-4 text-xs text-muted-foreground">
           Your past conversations will appear here.
         </p>
       )}
-      {state.tutorThreads.map((t) => (
+      {savedThreads.map((t) => (
         <button
           key={t.id}
           onClick={() => openThread(t)}
@@ -456,14 +467,30 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
     // always sits clear of the fixed tab bar and only the message list scrolls
     // (the old 7.5rem left the sheet 5rem too tall, pushing the input under the
     // nav until you scrolled). The floor keeps short landscape windows usable.
-    <div className="mx-auto flex h-[calc(100dvh-12.5rem)] min-h-[380px] max-w-5xl gap-5">
+    // Locked, there is no composer to keep on screen, so the page is as tall
+    // as its content: the fixed height is what pushed the upgrade button out
+    // of the sheet and under the nav.
+    <div
+      className={cn(
+        "mx-auto flex max-w-5xl gap-5",
+        !locked && "h-[calc(100dvh-12.5rem)] min-h-[380px]",
+      )}
+    >
       {/* Thread list */}
-      <aside className="hidden w-60 shrink-0 flex-col lg:flex">
-        <Button variant="outline" className="w-full justify-start gap-2" onClick={newConversation}>
-          <Plus className="h-4 w-4" /> New conversation
-        </Button>
-        <div className="mt-3 flex-1 overflow-y-auto">{threadList}</div>
-      </aside>
+      {(!locked || savedThreads.length > 0) && (
+        <aside className="hidden w-60 shrink-0 flex-col lg:flex">
+          {!locked && (
+            <Button
+              variant="outline"
+              className="mb-3 w-full justify-start gap-2"
+              onClick={newConversation}
+            >
+              <Plus className="h-4 w-4" /> New conversation
+            </Button>
+          )}
+          <div className="flex-1 overflow-y-auto">{threadList}</div>
+        </aside>
+      )}
 
       {/* Below `lg` the sidebar is display:none, which took every saved
           conversation with it — a phone could start threads but never reopen
@@ -495,7 +522,7 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1 lg:hidden">
-            {state.tutorThreads.length > 0 && (
+            {savedThreads.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -506,137 +533,148 @@ export function TutorChat({ initial }: { initial: InitialContext | null }) {
                 <span className="hidden xs:inline">History</span>
               </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={newConversation}>
-              <Plus className="h-4 w-4" /> New
-            </Button>
+            {!locked && (
+              <Button variant="ghost" size="sm" onClick={newConversation}>
+                <Plus className="h-4 w-4" /> New
+              </Button>
+            )}
           </div>
         </div>
+
+        {locked && (
+          <div className="p-3 sm:p-6">
+            <Paywall
+              feature="tutor"
+              plan="premium"
+              title="The AI tutor is a Premium feature"
+              description="Ask Navi anything about the K53 and get an answer written for the question in front of you. Premium also removes every ad."
+            />
+          </div>
+        )}
 
         {/* Messages. role="log" + aria-live so a streaming reply is announced
             as it arrives instead of silently appearing for screen readers.
             aria-busy pauses announcements while tokens stream in — otherwise
             every chunk re-announced the whole growing reply — and releases
             them once the reply is committed. */}
-        <div
-          ref={scrollRef}
-          role="log"
-          aria-live="polite"
-          aria-busy={streaming !== null}
-          className="flex-1 space-y-4 overflow-y-auto p-4"
-        >
-          {messages.length === 0 &&
-            (opener ? (
-              // The tutor opens with what it noticed, rather than leaving the
-              // learner to invent a question about material they don't know.
-              <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
-                <div className="glass-subtle max-w-[85%] animate-fade-in rounded-2xl rounded-tl-sm px-4 py-3">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-primary">
-                    <NaviAvatar decorative className="h-4 w-4" /> Navi
+        {(!locked || messages.length > 0) && (
+          <div
+            ref={scrollRef}
+            role="log"
+            aria-live="polite"
+            aria-busy={streaming !== null}
+            className={cn(
+              "space-y-4 p-4",
+              locked ? "border-t border-border" : "flex-1 overflow-y-auto",
+            )}
+          >
+            {messages.length === 0 &&
+              (opener ? (
+                // The tutor opens with what it noticed, rather than leaving the
+                // learner to invent a question about material they don't know.
+                <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
+                  <div className="glass-subtle max-w-[85%] animate-fade-in rounded-2xl rounded-tl-sm px-4 py-3">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-primary">
+                      <NaviAvatar decorative className="h-4 w-4" /> Navi
+                    </div>
+                    <p className="text-sm leading-relaxed text-foreground">{opener.line}</p>
                   </div>
-                  <p className="text-sm leading-relaxed text-foreground">{opener.line}</p>
+                  <Button size="sm" onClick={() => setInput(opener.prompt)}>
+                    Yes, let&apos;s look at it
+                  </Button>
                 </div>
-                <Button size="sm" onClick={() => setInput(opener.prompt)}>
-                  Yes, let&apos;s look at it
-                </Button>
-              </div>
-            ) : (
-              <div className="flex h-full items-center justify-center p-6">
-                <EmptyState
-                  icon={<NaviAvatar decorative className="h-10 w-10" />}
-                  title="Ask Navi anything about the K53"
-                  description="I explain the why behind each rule, give real examples, and never just dump the answer. Try a prompt below."
-                />
+              ) : (
+                <div className="flex h-full items-center justify-center p-6">
+                  <EmptyState
+                    icon={<NaviAvatar decorative className="h-10 w-10" />}
+                    title="Ask Navi anything about the K53"
+                    description="I explain the why behind each rule, give real examples, and never just dump the answer. Try a prompt below."
+                  />
+                </div>
+              ))}
+
+            {messages.map((m, i) => (
+              <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                {m.role === "assistant" ? (
+                  <div className="glass-subtle max-w-[85%] animate-fade-in rounded-2xl rounded-tl-sm px-4 py-3">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-primary">
+                      <NaviAvatar decorative className="h-4 w-4" /> Navi
+                    </div>
+                    <MarkdownLazy>{m.content}</MarkdownLazy>
+                    {/* Play's AI-generated content policy: every AI reply can be
+                        reported in place. The question behind it goes along. */}
+                    <div className="-mb-1.5 -mr-2 mt-1 flex justify-end">
+                      <ReportAiOutput
+                        surface="tutor"
+                        reply={m.content}
+                        prompt={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
+                        provider={m.provider ?? m.model}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="max-w-[85%] animate-fade-in break-words rounded-2xl rounded-tr-sm bg-gradient-to-br from-primary to-primary-light px-4 py-3 text-sm text-primary-foreground shadow-[0_8px_22px_-10px_hsl(var(--primary)/0.6)]">
+                    {m.content}
+                  </div>
+                )}
               </div>
             ))}
 
-          {messages.map((m, i) => (
-            <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-              {m.role === "assistant" ? (
-                <div className="glass-subtle max-w-[85%] animate-fade-in rounded-2xl rounded-tl-sm px-4 py-3">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-primary">
-                    <NaviAvatar decorative className="h-4 w-4" /> Navi
+            {/* Live streaming reply. Scoped to the thread it belongs to:
+                switching conversations mid-stream used to paint the arriving
+                answer into whichever thread was open, then commit it (correctly)
+                to the original one. */}
+            {streaming !== null &&
+              streaming.length > 0 &&
+              streamingThreadId === threadId && (
+                <div className="flex justify-start">
+                  <div className="glass-subtle max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-3">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-primary">
+                      <NaviAvatar decorative className="h-4 w-4" /> Navi
+                    </div>
+                    <MarkdownLazy>{streaming}</MarkdownLazy>
                   </div>
-                  <MarkdownLazy>{m.content}</MarkdownLazy>
-                  {/* Play's AI-generated content policy: every AI reply can be
-                      reported in place. The question behind it goes along. */}
-                  <div className="-mb-1.5 -mr-2 mt-1 flex justify-end">
-                    <ReportAiOutput
-                      surface="tutor"
-                      reply={m.content}
-                      prompt={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
-                      provider={m.provider ?? m.model}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="max-w-[85%] animate-fade-in break-words rounded-2xl rounded-tr-sm bg-gradient-to-br from-primary to-primary-light px-4 py-3 text-sm text-primary-foreground shadow-[0_8px_22px_-10px_hsl(var(--primary)/0.6)]">
-                  {m.content}
                 </div>
               )}
-            </div>
-          ))}
 
-          {/* Live streaming reply. Scoped to the thread it belongs to:
-              switching conversations mid-stream used to paint the arriving
-              answer into whichever thread was open, then commit it (correctly)
-              to the original one. */}
-          {streaming !== null &&
-            streaming.length > 0 &&
-            streamingThreadId === threadId && (
+            {/* Thinking dots — only before the first token arrives */}
+            {loading &&
+              streamingThreadId === threadId &&
+              (streaming === null || streaming.length === 0) && (
               <div className="flex justify-start">
-                <div className="glass-subtle max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-3">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-primary">
-                    <NaviAvatar decorative className="h-4 w-4" /> Navi
+                <div className="glass-subtle rounded-2xl rounded-tl-sm px-4 py-3">
+                  <div className="flex gap-1">
+                    <Dot /> <Dot delay="200ms" /> <Dot delay="400ms" />
                   </div>
-                  <MarkdownLazy>{streaming}</MarkdownLazy>
                 </div>
               </div>
             )}
+          </div>
+        )}
 
-          {/* Thinking dots — only before the first token arrives */}
-          {loading &&
-            streamingThreadId === threadId &&
-            (streaming === null || streaming.length === 0) && (
-            <div className="flex justify-start">
-              <div className="glass-subtle rounded-2xl rounded-tl-sm px-4 py-3">
-                <div className="flex gap-1">
-                  <Dot /> <Dot delay="200ms" /> <Dot delay="400ms" />
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Composer */}
-        <div className="border-t border-border p-3">
-          {blocked ? (
+        {/* Composer. Nothing to compose with when the tutor is locked. */}
+        <div className={cn(!locked && "border-t border-border p-3")}>
+          {locked ? null : blocked ? (
+            // Paid, and out of messages for today. No benefits list: it would
+            // name what this learner already pays for, and the card shares
+            // the sheet with the conversation above it.
             <div className="px-1 py-2">
-              {state.tier === "free" ? (
-                // The AI tutor is not part of the free plan at all, so this is
-                // an upgrade card, not a "you've run out for today" one.
-                <Paywall
-                  feature="tutor"
-                  plan="premium"
-                  title="The AI tutor is a Premium feature"
-                  description="Ask Navi anything about the K53 and get an answer written for the question in front of you. Premium also removes every ad."
-                />
-              ) : (
-                <Paywall
-                  feature="tutor"
-                  plan="premium_plus"
-                  title="You've used today's tutor messages"
-                  description={
-                    state.tier === "premium_plus"
-                      ? `Your plan includes ${cap.cap} tutor messages a day, and they reset tomorrow.`
-                      : `Your plan includes ${cap.cap} tutor messages a day, and they reset tomorrow. Premium Plus gives you more, plus top-ups.`
-                  }
-                  cta={state.tier === "premium_plus" ? "Manage plan" : "See Premium Plus"}
-                  href={state.tier === "premium_plus" ? "/account/billing" : undefined}
-                  // Premium Plus already has everything: in the app there's
-                  // nothing to say beyond "they reset tomorrow".
-                  storeAppNote={state.tier === "premium_plus" ? null : undefined}
-                />
-              )}
+              <Paywall
+                feature="tutor"
+                plan="premium_plus"
+                title="You've used today's tutor messages"
+                description={
+                  state.tier === "premium_plus"
+                    ? `Your plan includes ${cap.cap} tutor messages a day, and they reset tomorrow.`
+                    : `Your plan includes ${cap.cap} tutor messages a day, and they reset tomorrow. Premium Plus gives you more, plus top-ups.`
+                }
+                benefits={[]}
+                cta={state.tier === "premium_plus" ? "Manage plan" : "See Premium Plus"}
+                href={state.tier === "premium_plus" ? "/account/billing" : undefined}
+                // Premium Plus already has everything: in the app there's
+                // nothing to say beyond "they reset tomorrow".
+                storeAppNote={state.tier === "premium_plus" ? null : undefined}
+              />
             </div>
           ) : (
             <>

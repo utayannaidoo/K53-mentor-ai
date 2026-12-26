@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NaviAvatar } from "@/components/shared/navi-avatar";
@@ -126,7 +127,12 @@ export function NaviGuide({
     setStepIndex((current) => current + 1);
   }
 
-  return (
+  if (typeof document === "undefined") return null;
+  // Portalled for the same reason as ui/dialog: each section's template fades
+  // in with an animation, which makes the page its own stacking context. In
+  // there z-[60] only beats the page, not the fixed bottom nav outside it, so
+  // on a phone the nav sat on top of "Next" and a tap on it left the tour.
+  return createPortal(
     <div className="fixed inset-0 z-[60]" aria-label={label}>
       {/* The backdrop blocks the page but is not a skip control: a stray tap
           on the dimmed area used to end the whole multi-page orientation for
@@ -187,6 +193,7 @@ export function NaviGuide({
           </Button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
