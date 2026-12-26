@@ -22,6 +22,10 @@ import type { CategoryId, LicenceGoal, OnboardingData, VehicleCode } from "@/typ
  * them was a test. Now it asks what they find hard and starts them there.
  * The test date moved out too: it can be set from Today or Account whenever
  * the learner books, and it was the one screen here that needed typing.
+ *
+ * A guest's next screen is /signup, so the copy says so from the first step.
+ * It used to promise "you're studying" and end on "Start studying", and half
+ * of the people who tapped that left at the account form it opened instead.
  */
 const TOTAL_STEPS = 3;
 // v2: the date step is gone and "what's hard" took its place, so a v1 draft's
@@ -41,14 +45,21 @@ const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
 
 export function OnboardingWizard() {
   const router = useRouter();
-  const { completeOnboarding, skipDiagnostic, isAuthed } = useStudyStore();
+  const { completeOnboarding, skipDiagnostic, isAuthed, state } = useStudyStore();
   const startedAt = React.useRef(Date.now());
 
-  const [step, setStep] = React.useState(1);
-  const [goal, setGoal] = React.useState<LicenceGoal | null>(null);
-  const [vehicleCode, setVehicleCode] = React.useState<VehicleCode | null>(null);
+  // A guest who already finished and came back (from /signup, usually) returns
+  // to their answers on the last step. They used to land on an empty first
+  // step, redo all three, and meet the same signup form again. The page only
+  // mounts this once the store is ready, so the saved answers are here in time.
+  const saved = state.onboarding;
+  const [step, setStep] = React.useState(saved ? TOTAL_STEPS : 1);
+  const [goal, setGoal] = React.useState<LicenceGoal | null>(saved?.goal ?? null);
+  const [vehicleCode, setVehicleCode] = React.useState<VehicleCode | null>(
+    saved?.vehicleCode ?? null,
+  );
   // In the order tapped: the first is where the plan starts.
-  const [hardest, setHardest] = React.useState<CategoryId[]>([]);
+  const [hardest, setHardest] = React.useState<CategoryId[]>(saved?.worryCategories ?? []);
 
   // Restore after mount so static prerender and browser hydration stay identical.
   const restored = React.useRef(false);
@@ -191,7 +202,14 @@ export function OnboardingWizard() {
       <main id="main-content" tabIndex={-1} className="flex flex-1 items-center justify-center px-6 py-8">
         <div key={step} className="w-full max-w-lg animate-fade-in">
           {step === 1 && (
-            <Step title="What are you studying for?" subtitle="Three quick taps and you're studying.">
+            <Step
+              title="What are you studying for?"
+              subtitle={
+                isAuthed
+                  ? "Three quick taps and you're studying."
+                  : "Three quick taps, then a free account to save your plan."
+              }
+            >
               <div className="space-y-3">
                 <OptionCard selected={goal === "learners"} onClick={() => pick(setGoal, "learners")} icon={<GraduationCap className="h-5 w-5" />} title="Learner's licence" description="Rules of the road, signs and vehicle controls" />
                 <OptionCard selected={goal === "drivers"} onClick={() => pick(setGoal, "drivers")} icon={<Car className="h-5 w-5" />} title="Driver's licence" description="Parking, manoeuvres and the yard test" />
@@ -232,14 +250,25 @@ export function OnboardingWizard() {
                 ))}
               </div>
               <Button size="lg" className="mt-6 w-full" onClick={finish}>
-                {hardest.length > 0 ? "Start studying" : "Not sure — start studying"} <ArrowRight />
+                {finishLabel(isAuthed, hardest.length > 0)} <ArrowRight />
               </Button>
+              {!isAuthed && (
+                <p className="mt-3 text-center text-sm text-muted-foreground">
+                  Next: a free account to save this. No card needed.
+                </p>
+              )}
             </Step>
           )}
         </div>
       </main>
     </div>
   );
+}
+
+/** Only someone who is already signed in goes straight from here to studying. */
+function finishLabel(isAuthed: boolean, picked: boolean): string {
+  const action = isAuthed ? "start studying" : "continue";
+  return picked ? action[0].toUpperCase() + action.slice(1) : `Not sure — ${action}`;
 }
 
 function Step({

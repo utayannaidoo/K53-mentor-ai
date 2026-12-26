@@ -11,11 +11,11 @@ export function CtaBand() {
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_100%_at_50%_0%,hsl(var(--primary)/0.22),transparent_70%)]"
         />
         <h2 className="relative mx-auto max-w-[640px] text-balance font-display text-[clamp(2.1rem,5vw,3.2rem)] font-semibold leading-[1.06] tracking-[-0.03em]">
-          Start studying in three taps.
+          Your study plan in three taps.
         </h2>
         <p className="relative mx-auto mt-[18px] max-w-[440px] text-[1.08rem] text-muted-foreground">
-          Free, no card, no test first. Tell us what you find hard and your first questions are
-          waiting.
+          Free, no card, no test first. Tell us what you find hard, create your account, and your
+          first questions are waiting.
         </p>
         <StartCta
           location="cta_band"

@@ -220,10 +220,10 @@ function Results({ answers }: { answers: Answer[] }) {
       </div>
 
       <Link href="/onboarding" className={cn(buttonVariants({ size: "lg" }), "mt-6 w-full gap-2")}>
-        Get your real readiness score <ArrowRight className="h-4 w-4" />
+        Build my study plan <ArrowRight className="h-4 w-4" />
       </Link>
       <p className="mt-2 text-xs text-muted-foreground">
-        15 adaptive questions · free · no card needed
+        Three quick taps, then a free account · no card needed
       </p>
     </div>
   );
