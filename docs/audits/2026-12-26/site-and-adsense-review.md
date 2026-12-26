@@ -15,6 +15,7 @@ follows is our reading of the site, not something Google said.
 | The three robot pictures were identical, with every lamp lit | Fixed |
 | The road-markings guide described a yield line as triangles | Fixed |
 | None of the 23 guides had a picture, including the ones about signs | Six fixed |
+| Three guides were thin, repeated two stronger ones, and made claims with no source (a "marks sheet", a 40% pass rate) | Merged and redirected |
 | `k53-road-signs-explained` had under 500 words of its own | Now about 1,180, with a FAQ and an official source |
 | `/pricing` and the welcome email promoted the retired diagnostic | Fixed |
 
@@ -41,6 +42,10 @@ a review can take that into account.
 - **Ad slots**: `AdUnit` shows its label and frame only once Google marks the slot
   filled. Checked in Chromium with the ad script blocked, returning no ad, and
   returning an ad.
+- **Merged guides**: `k53-mock-test` is now a section of the pass-mark guide, and
+  `failed-learners-test` and `book-your-learners-licence` are part of
+  `how-the-k53-learners-test-works`. Redirects are in `next.config.mjs`. AdSense takes a
+  whole domain rather than chosen pages, so a weak page has to go, not just be hidden.
 - **Guides**: `SignFigures` and `ControlsFigure` in `src/components/guides/`. Guide
   quizzes now shuffle their options, because the right answer was always first or
   second.
@@ -53,9 +58,8 @@ a review can take that into account.
 3. Add first-hand material that only the owner has: photos from a testing centre or
    lesson, what the booking counter asked for, mistakes seen on the day. More
    generated text will not help.
-4. Expand the thinnest guides with it: `book-your-learners-licence`, `k53-mock-test`,
-   `failed-learners-test` and `motorcycle-learners-licence`, each about 480 to 580
-   words of its own.
+4. Put it first in `how-the-k53-learners-test-works` (booking and test day) and
+   `motorcycle-learners-licence`, now the thinnest guide at about 580 words of its own.
 5. Request one review. Asking again with nothing changed will probably get the same answer.
 
 ## After approval
@@ -78,7 +82,7 @@ in Vercel, and redeploy, because the value is built into the page scripts.
 ## Verification
 
 Typecheck, lint, the full test suite and the production build pass. Axe reports 0
-serious or critical issues on 69 prerendered pages. All 47 sitemap pages have one h1,
+serious or critical issues on 66 prerendered pages. All 44 sitemap pages have one h1,
 a unique title and description, the AdSense meta tag and no broken links. The changed
 pages were viewed in light, dark and phone layouts.
 

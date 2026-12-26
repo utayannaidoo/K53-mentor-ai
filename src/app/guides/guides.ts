@@ -12,15 +12,15 @@ export const GUIDES = [
     slug: "how-the-k53-learners-test-works",
     title: "How the K53 learner's licence test works",
     description:
-      "What's actually in the test, how long you get, what to bring, and how the booking process works.",
-    updated: "2026-11-29",
+      "Which code to apply for, what to bring, how to book, what happens on test day, and what to do if you don't pass.",
+    updated: "2026-12-26",
   },
   {
     slug: "k53-pass-mark-and-test-format",
     title: "K53 pass marks & test format, explained",
     description:
-      "64 questions, three sections, and a pass mark in EACH section — the structure most people only discover on test day.",
-    updated: "2026-11-29",
+      "64 questions, three sections and a pass mark in each one, plus how to sit a mock test that tells you whether you're ready.",
+    updated: "2026-12-26",
   },
   {
     slug: "which-licence-code-8-10-14",
@@ -37,13 +37,6 @@ export const GUIDES = [
     updated: "2026-11-29",
   },
   {
-    slug: "k53-mock-test",
-    title: "K53 mock tests: how to practise like it's test day",
-    description:
-      "Why answering questions isn't the same as being ready — how to run a timed, scored mock that rehearses the real pass-mark rules.",
-    updated: "2026-08-22",
-  },
-  {
     slug: "k53-road-signs-explained",
     title: "South African road signs explained: shapes, colours & categories",
     description:
@@ -51,25 +44,11 @@ export const GUIDES = [
     updated: "2026-12-26",
   },
   {
-    slug: "book-your-learners-licence",
-    title: "Booking your learner's licence: DLTC, documents & validity",
-    description:
-      "Where to book, what to take to the testing centre, what the eye test involves, and how long your learner's licence lasts.",
-    updated: "2026-08-22",
-  },
-  {
     slug: "k53-road-markings",
     title: "K53 road markings explained: lines, blocks & arrows",
     description:
       "What every painted line, block and arrow on South African roads means — and how markings are examined in the learner's test.",
     updated: "2026-12-26",
-  },
-  {
-    slug: "failed-learners-test",
-    title: "Failed the learner's licence test? What happens next",
-    description:
-      "Retry rules, how to rebook, what the marks sheet tells you, and how to turn a near-miss into a pass on the next sitting.",
-    updated: "2026-08-22",
   },
   {
     slug: "k53-rules-of-the-road",
@@ -187,25 +166,22 @@ export type GuideSlug = (typeof GUIDES)[number]["slug"];
 export const RELATED_GUIDES: Record<GuideSlug, readonly [GuideSlug, GuideSlug, GuideSlug]> = {
   "how-the-k53-learners-test-works": [
     "k53-pass-mark-and-test-format",
-    "book-your-learners-licence",
     "learners-licence-eye-test",
+    "which-licence-code-8-10-14",
   ],
-  "k53-pass-mark-and-test-format": ["k53-mock-test", "how-the-k53-learners-test-works", "failed-learners-test"],
+  "k53-pass-mark-and-test-format": [
+    "how-the-k53-learners-test-works",
+    "k53-vehicle-controls",
+    "k53-road-signs-explained",
+  ],
   "which-licence-code-8-10-14": [
     "code-10-code-14-learners-licence",
     "motorcycle-learners-licence",
     "code-eb-trailer-licence",
   ],
   "aarto-demerit-points": ["k53-rules-of-the-road", "what-to-do-after-a-car-accident", "learner-driver-freeway-rules"],
-  "k53-mock-test": ["k53-pass-mark-and-test-format", "failed-learners-test", "k53-road-signs-explained"],
   "k53-road-signs-explained": ["k53-road-markings", "k53-pass-mark-and-test-format", "four-way-stop-right-of-way"],
-  "book-your-learners-licence": [
-    "how-the-k53-learners-test-works",
-    "learners-licence-eye-test",
-    "which-licence-code-8-10-14",
-  ],
   "k53-road-markings": ["k53-road-signs-explained", "k53-rules-of-the-road", "four-way-stop-right-of-way"],
-  "failed-learners-test": ["k53-pass-mark-and-test-format", "k53-mock-test", "book-your-learners-licence"],
   "k53-rules-of-the-road": ["four-way-stop-right-of-way", "learner-driver-freeway-rules", "aarto-demerit-points"],
   "four-way-stop-right-of-way": ["k53-rules-of-the-road", "k53-road-markings", "k53-road-signs-explained"],
   "k53-vehicle-controls": ["k53-pass-mark-and-test-format", "k53-pre-trip-inspection", "k53-driving-test"],
@@ -242,9 +218,9 @@ export const RELATED_GUIDES: Record<GuideSlug, readonly [GuideSlug, GuideSlug, G
     "code-10-code-14-driving-test",
   ],
   "learners-licence-eye-test": [
-    "book-your-learners-licence",
     "how-the-k53-learners-test-works",
     "which-licence-code-8-10-14",
+    "code-10-code-14-learners-licence",
   ],
   "learner-driver-freeway-rules": ["k53-rules-of-the-road", "what-to-do-after-a-car-accident", "k53-road-signs-explained"],
   "what-to-do-after-a-car-accident": ["k53-rules-of-the-road", "aarto-demerit-points", "learner-driver-freeway-rules"],

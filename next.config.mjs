@@ -6,6 +6,15 @@ const isProd = process.env.NODE_ENV === "production";
 const SIGN_REDIRECTS = JSON.parse(
   readFileSync(new URL("./src/lib/content/sign-redirects.json", import.meta.url), "utf8"),
 );
+/**
+ * Guides that were too thin to stand alone, merged into a stronger one in
+ * December 2026. Their old addresses go to where that material lives now.
+ */
+const MERGED_GUIDES = {
+  "k53-mock-test": "/guides/k53-pass-mark-and-test-format#mock-test",
+  "failed-learners-test": "/guides/how-the-k53-learners-test-works#if-you-dont-pass",
+  "book-your-learners-licence": "/guides/how-the-k53-learners-test-works",
+};
 // Ads (AdSense) are optional. The policy below only opens up for Google's ad
 // hosts when a publisher id is configured, so a deployment without ads keeps
 // the tight allow-list. Mirrors the check in src/lib/ads.ts.
@@ -94,6 +103,11 @@ const nextConfig = {
       // to it keep working. The map is generated: node scripts/sign-redirects.mjs.
       ...Object.entries(SIGN_REDIRECTS).map(([slug, destination]) => ({
         source: `/road-signs/${slug}`,
+        destination,
+        permanent: true,
+      })),
+      ...Object.entries(MERGED_GUIDES).map(([slug, destination]) => ({
+        source: `/guides/${slug}`,
         destination,
         permanent: true,
       })),

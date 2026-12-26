@@ -183,15 +183,12 @@ export default function GuidePage() {
       <section>
         <h2>The rest of the application</h2>
         <p>
-          The eye test is one step of booking day. The documents, photos and age limits are in{" "}
-          <Link href="/guides/book-your-learners-licence">
-            our guide to booking your learner's licence
-          </Link>
-          , and{" "}
+          The eye test is one step of the application. The documents, photos, age limits and
+          booking are in{" "}
           <Link href="/guides/how-the-k53-learners-test-works">
             how the K53 learner's test works
-          </Link>{" "}
-          walks through the paper you'll write once your eyes are cleared. If you're not sure
+          </Link>
+          , which also walks through the paper you'll write once your eyes are cleared. If you're not sure
           which code to apply for, start with{" "}
           <Link href="/guides/which-licence-code-8-10-14">Code 8 vs Code 10 vs Code 14</Link>.
         </p>

@@ -220,7 +220,7 @@ export default function GuidePage() {
         <p>
           Marking questions are scene-reading under a clock, which makes them
           prime mock material — a{" "}
-          <Link href="/guides/k53-mock-test">timed mock test</Link> rehearses
+          <Link href="/guides/k53-pass-mark-and-test-format#mock-test">timed mock test</Link> rehearses
           the real per-section pass marks, including this shared signs,
           signals and markings section.
         </p>
