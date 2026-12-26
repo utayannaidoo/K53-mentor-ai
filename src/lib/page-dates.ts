@@ -14,17 +14,17 @@
  */
 export const PAGE_UPDATED = {
   "/": "2026-11-18",
-  "/pricing": "2026-10-24",
+  "/pricing": "2026-12-26",
   "/free-quiz": "2026-11-12",
   // The hub shows the information signs in full and links the three family
   // pages; all four change with the signs' meanings.
-  "/road-signs": "2026-11-18",
-  "/road-signs/regulatory-signs": "2026-11-18",
-  "/road-signs/warning-signs": "2026-11-18",
-  "/road-signs/road-markings": "2026-11-18",
+  "/road-signs": "2026-12-26",
+  "/road-signs/regulatory-signs": "2026-12-26",
+  "/road-signs/warning-signs": "2026-12-26",
+  "/road-signs/road-markings": "2026-12-26",
   // The index and each topic page are built from the starter question pack.
-  "/k53-questions": "2026-11-07",
-  "/guides": "2026-11-29",
+  "/k53-questions": "2026-12-26",
+  "/guides": "2026-12-26",
   "/for-driving-schools": "2026-10-11",
   "/about": "2026-11-18",
   "/sources": "2026-11-18",

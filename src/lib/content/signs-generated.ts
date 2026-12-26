@@ -178,6 +178,20 @@ function distinctEnough(a: string, b: string): boolean {
 }
 
 /**
+ * Signs that ban the same thing, here or at the junction ahead. Their wording
+ * differs enough to pass distinctEnough(), but either one is a fair answer to a
+ * question about the other, so they are never offered against each other.
+ */
+const SAME_RULE: readonly (readonly [string, string])[] = [
+  ["regulatory-011-01", "regulatory-011-03"], // no left turn
+  ["regulatory-011-02", "regulatory-011-04"], // no right turn
+];
+
+function sameRule(a: RoadSign, b: RoadSign): boolean {
+  return SAME_RULE.some((pair) => pair.includes(a.id) && pair.includes(b.id));
+}
+
+/**
  * Choose `n` distractors whose text is distinct from the answer and each other.
  *
  * Confusion pairs first. Same-category distractors are already plausible, but
@@ -200,7 +214,8 @@ function distractors(
 ): string[] {
   const targetText = text(target);
   const candidates = pool.filter(
-    (s) => s.id !== target.id && distinctEnough(text(s), targetText),
+    (s) =>
+      s.id !== target.id && !sameRule(s, target) && distinctEnough(text(s), targetText),
   );
   const lookalikes = candidates.filter((s) => looksLike(target, s));
   const rest = candidates.filter((s) => !looksLike(target, s));
@@ -236,7 +251,7 @@ const CORE_SIGN_IDS: ReadonlySet<string> = new Set([
   "regulatory-008-01", // no entry
   "regulatory-008-02", // one-way (left)
   "regulatory-008-03", // one-way (right)
-  "regulatory-009-03", // speed limit
+  "regulatory-020-04-disc", // speed limit
   "regulatory-011-01", // no left turn
   "regulatory-011-02", // no right turn
   "regulatory-011-05", // no U-turn
@@ -310,7 +325,11 @@ function build(sign: RoadSign, form: Form, pool: RoadSign[]): Question | null {
   if (form === "meaning") {
     if (!hasUsableMeaning(sign)) return null;
     const answer = shortMeaning(sign);
-    const wrong = distractors(sign, pool.filter(hasUsableMeaning), shortMeaning, 3, seed);
+    // Wrong answers only from signs whose meaning we wrote. The rest still hold the
+    // extractor's caption text, which reads oddly beside three written ones ("The
+    // lane on the right of the right of the yellow line…") and gives itself away.
+    const written = pool.filter((s) => hasVerifiedName(s) && hasUsableMeaning(s));
+    const wrong = distractors(sign, written, shortMeaning, 3, seed);
     if (wrong.length < 3) return null;
     return {
       id,

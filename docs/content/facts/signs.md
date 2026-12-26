@@ -301,3 +301,33 @@ The intros, section intros and "signs learners mix up" notes in `src/lib/content
 - **Regulatory markings**: stop line solid, yield line broken; obey the line nearest you (road markings sub-batch); the no-overtaking line exceptions [K53M p.77]; lane arrows are compulsory (road markings sub-batch).
 - **Warning and guidance markings**: lane-reduction arrows warn that a lane is ending (Sprint 3).
 - **Information section on the hub**: what information signs do (`SIGN_FAMILY_COPY.information`); the red bar on a no-through-road sign and the 300 m exit countdown (the `information-043-03` and `information-043-01` meanings in `CURATED`); plates qualify the main sign ("Reading the system"); the recommended-speed plate is advice, but exceeding it can lead to prosecution after a crash [MOTUS sheet 23].
+
+## Speed signs and raw-caption fixes (December 2026)
+
+Found in the 2026-12-26 AdSense review (`docs/audits/2026-12-26/`). `regulatory-009-03`, a blue disc with "50", was published as "Speed limit: the maximum speed". It is the **minimum speed** sign, so the public page, two generated questions, `q_sign_speed_limit`, `fc_speed` and `sc_sign_temp_vs_permanent` taught the opposite of what it means or showed the wrong picture. This file, `signs-pack.ts`, `signs-hazards-pack.ts` and `motus-signs-pack.ts` already had it right.
+
+- **regulatory-009-03, minimum speed**: sign R101, a command sign, used on any road where slow-moving vehicles could disrupt the traffic flow; "Do not drive slower than the speed indicated in km/h" ([DOT learner manual](https://www.natis.gov.za/images/learners/2_Manual_on_Road_Traffic_Signs_v100_Jun_2012.pdf), read as a search extract on 2026-12-26 because the PDF was unreachable, so there is no page number). Blue with a white border and numbers, and a command sign ([News24, 2016](https://www.news24.com/wheels/news/guides_and_lists/speeding-signs-in-sa-heres-all-you-need-to-know-20161010)). The picture is filed under Command Signs [K53M p.9], and the same disc over a goods-vehicle plate reads "must travel at 50 km/h or faster" [K53M p.21].
+- **regulatory-020-04-disc, speed limit**: the manual shows no speed-limit sign without a plate. `scripts/derive_sign_images.py` cuts the red ring out of the "60 km/h, motorcycles only" example [K53M p.20]. Red ring = maximum; a ceiling for good conditions, never a target (Bank: "Hazard, dimension and command signs batch"). The old `/road-signs/speed-limit` URL now leads to this sign.
+- **regulatory-016-02 / 016-03, freeway begins**: the published meanings were the manual's page of rules run together. Freeway rules apply from the sign [K53M p.16]; one roadway or two, from the names and pictures; who is barred, stopping, and moving one lane left for an overtaker: [REG 323] in `rules.md`, "Freeways".
+- **marking-081-01, exclusive parking bay**: reserved for the kind of vehicle shown; the manual's example is marked A and captioned ambulance [K53M p.81].
+- **information-044-04, information centre**: local information and directions [K53M p.44].
+- **Yield line**: the road-markings guide described it as a row of white triangles. It is a broken white line across the lane (road markings sub-batch; `marking-077-02`).
+- **Steady robots, regulatory-022-01 / 022-03 / 022-04**: the manual draws all three identically, every lamp lit, and names the lit one only in the caption [K53M p.22]. `scripts/derive_sign_images.py` darkens the two lamps that are off, so the picture agrees with the caption.
+
+### The last 23 raw captions
+Until this batch 23 public signs still showed the extracted caption text, grammar slips included. Each is now in our own words. The facts are the caption's [K53M, the page in the sign's id] unless another source is given.
+
+- **regulatory-007-01, stop/go**: a flag person's board is a lawful instruction; GO means proceed with caution (Bank: "Temporary signs").
+- **regulatory-008-02 / 008-03 / 008-04, one-way**: direction from the pictures.
+- **regulatory-009-02, toll alternative**: take the other route, or stay and pay.
+- **regulatory-009-04 / 009-05 / 009-06**: "Batch 4" above. 009-06 is drawn on yellow, so it is the temporary version.
+- **regulatory-010-02 / 010-04 / 010-05 / 010-06 / 010-07, who may use a road or lane**: the classes and the mass in tons are the caption's. 010-02, 010-05 and 010-06 are drawn on yellow, so temporary.
+- **regulatory-012-03, no hooter**: 100 m past the sign, and no entry for a vehicle that is itself noisy; protects hospitals and residential areas (Bank: "Class-specific prohibitions").
+- **regulatory-012-04, no picking up passengers**: next 500 m; also aimed at people waiting for a lift.
+- **regulatory-012-07, no pedestrians**: danger to themselves and to vehicles; pedestrians are barred from freeways [REG 323].
+- **regulatory-013-01 / 013-06 / 013-07, reservations**: R reserves for the class shown, left of the broken yellow line ("Batch 4": 013-x); 013-07 is drawn on yellow, so temporary.
+- **warning-027-05, steep ascent**: no crossing a no-overtaking line to pass a slow vehicle.
+- **warning-028-01, gravel begins**: loose stones damage windscreens and paintwork [K53M p.28; AA-GRAVEL].
+- **warning-029-05, drift**: cross slowly, test the brakes afterwards; do not enter water of unknown depth (Bank: "Other surface/visibility warnings", "Warning: surface/weather").
+- **information-044-03, modal transfer**: change from one kind of transport to another.
+- **regulatory-011-07, no parking**: same rule as before. The old text called it "stricter than it sounds" and then described something looser.

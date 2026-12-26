@@ -264,10 +264,10 @@ export function buildWelcomeEmail(input: {
   unsubscribeUrl?: string | null;
 }): EmailContent {
   const name = esc(input.firstName) || "there";
-  const subject = "Welcome to K53 Mentor AI — start with the diagnostic";
+  const subject = "Welcome to K53 Mentor AI — start with a short practice";
   const text =
     `Hi ${input.firstName || "there"} — welcome aboard.\n\n` +
-    `Start with the diagnostic. It takes about five minutes and works out which topics ` +
+    `Start with a short practice session. The app uses your answers to work out which topics ` +
     `you're actually weak on, so your daily practice goes there instead of spreading thin.\n\n` +
     `Everything you study with is free: every question, flashcard, scenario and mock exam, ` +
     `with no daily limit. The app is paid for by ads; a plan removes them and adds the AI tutor.\n\n` +
@@ -277,7 +277,7 @@ export function buildWelcomeEmail(input: {
     h("Welcome — let's find what you actually need to study") +
       p(`Hi ${name}, good to have you.`) +
       p(
-        "<strong>Start with the diagnostic.</strong> It takes about five minutes and works out which topics you're actually weak on, so your daily practice goes there instead of spreading thin across everything.",
+        "<strong>Start with a short practice session.</strong> The app uses your answers to work out which topics you're actually weak on, so your daily practice goes there instead of spreading thin across everything.",
       ) +
       p(
         "Everything you study with is free: every question, flashcard, scenario and mock exam, with no daily limit. The app is paid for by ads; a plan removes them and adds the AI tutor.",
@@ -285,7 +285,7 @@ export function buildWelcomeEmail(input: {
       p(
         "One thing worth knowing: what passes this test is ten minutes a day, not one long cram the night before. The whole app is built around that.",
       ),
-    "Start the diagnostic",
+    "Start practising",
     "/dashboard",
     "welcome",
     input.unsubscribeUrl,

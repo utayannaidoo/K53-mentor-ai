@@ -86,9 +86,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Rocks or stones can fall onto the road ahead from a cutting, especially after rain.",
-      "More people than usual may be crossing or walking beside the road ahead, with no marked crossing.",
-      "Children may be on or near the road ahead, close to a school, playground or sports field.",
-      "A hazard of a general or unusual kind is ahead, often explained on a plate below the sign."
+      "Elephants are known to stray onto the road in this area.",
+      "The road ahead can be unusually slippery, especially when wet.",
+      "Sheep may be crossing or straying on the road ahead, often where fences are missing."
     ],
     "correctIndex": 0,
     "explanation": "Falling rocks ahead: Rocks or stones can fall onto the road ahead from a cutting, especially after rain. Slow down, watch the rock face as well as the surface, and be ready to stop for broken rock lying in your lane.",
@@ -166,7 +166,7 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Going straight on or turning right, you must stop in line with the sign or behind the line.",
-      "This is a manually operated sign, with the word STOP on one side and GO on the other.",
+      "Stop while the word STOP faces you, and move off with caution only once the board is turned to GO.",
       "Come to a complete stop behind the stop line every time — even if the road is empty — then move off only when it is safe.",
       "Traffic on all four approaches to this junction has to stop, and the order of stopping decides who goes."
     ],
@@ -182,9 +182,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "The area is set aside for pedestrians.",
-      "Vehicles may not turn left here, but you may go straight on or turn right.",
-      "Turn right at the next junction during these times.",
-      "Steady red: stop behind the stop line and stay stopped until the signal changes."
+      "This area is reserved for the class of vehicle shown, but only for a limited period.",
+      "Steady amber: stop, unless you are too close to stop safely.",
+      "Only authorised vehicles, such as diplomatic cars, may park in this area, as the marking below the P shows."
     ],
     "correctIndex": 0,
     "explanation": "Pedestrian priority: The area is set aside for pedestrians. Vehicles may enter only to load/offload or for an emergency, must yield to pedestrians, and may not exceed 15 km/h.",
@@ -260,8 +260,8 @@ export const STARTER_QUESTIONS: Question[] = [
     "options": [
       "Pedestrian crossing (yield)",
       "Yield",
-      "Parking for people with disabilities",
-      "Stop, or turn left without stopping"
+      "No parking",
+      "No U-turn"
     ],
     "correctIndex": 0,
     "explanation": "This is the regulatory sign \"Pedestrian crossing (yield)\". Give way to any pedestrians on, or about to enter, the pedestrian crossing on your side of the road.",
@@ -322,11 +322,11 @@ export const STARTER_QUESTIONS: Question[] = [
     "options": [
       "One-way roadway (right)",
       "Heavy goods vehicles only",
-      "Three-way stop",
-      "Alternative route to toll road"
+      "Taxis only",
+      "Headlights on"
     ],
     "correctIndex": 0,
-    "explanation": "This is the regulatory sign \"One-way roadway (right)\". This is to indicate that there is a one-way carriageway to the right, proceed in the direction of the arrow indicated.",
+    "explanation": "This is the regulatory sign \"One-way roadway (right)\". The road you are about to join is one-way to the right, so you may only turn right into it. Follow the arrow even when the street looks empty. If you need to go the other way, take a different street.",
     "difficulty": 1,
     "scope": "learners",
     "image": "/signs/regulatory/regulatory-008-03.png"
@@ -337,8 +337,8 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "Which sign is this?",
     "options": [
       "No overtaking by goods vehicles",
-      "No right turn",
-      "No picking up of passengers",
+      "No left turn",
+      "No hawkers",
       "No U-turn"
     ],
     "correctIndex": 0,
@@ -384,9 +384,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "You may not stop here, not even for a moment to drop someone off.",
-      "You may not turn left at the intersection ahead.",
-      "To prohibit pedestrians from proceeding past this sign where they could cause danger to themselves and vehicles.",
-      "To prohibit noise, if the noise level of your vehicle is high, you may not proceed past the sign."
+      "People on foot may not go past this sign, because they would endanger themselves and traffic.",
+      "Hawkers may not trade within 75 m on either side of this sign, at any time of the day or night.",
+      "Motorcycles may not use this part of the carriageway, for safety reasons."
     ],
     "correctIndex": 0,
     "explanation": "No stopping: You may not stop here, not even for a moment to drop someone off. The only exceptions are to obey a traffic light or traffic officer or to avoid a collision. The ban keeps traffic flowing and stops stationary vehicles from blocking other drivers' view.",
@@ -510,9 +510,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "Which sign is this?",
     "options": [
       "No right turn at intersection",
-      "No overtaking by goods vehicles",
-      "No motorcycles",
-      "No hooter"
+      "Speed limit",
+      "No parking",
+      "No hawkers"
     ],
     "correctIndex": 0,
     "explanation": "This is the regulatory sign \"No right turn at intersection\". You may not turn right at the intersection ahead. The yellow background marks a temporary version, which binds you just the same, so stay out of any right-turn lane and take another route.",
@@ -526,9 +526,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Vehicles may not turn right here, but you may go straight on or turn left.",
-      "To prohibit noise, if the noise level of your vehicle is high, you may not proceed past the sign.",
-      "You may not turn left at the intersection ahead.",
-      "You may not overtake any vehicle for the next 500 m past this sign, or for the distance on a plate below it."
+      "You may not use your hooter for 100 m after you pass this sign.",
+      "Goods vehicles may not overtake for the next 500 m past this sign.",
+      "You may not turn your vehicle around here to face the opposite direction."
     ],
     "correctIndex": 0,
     "explanation": "No right turn: Vehicles may not turn right here, but you may go straight on or turn left. A yellow disc in place of the white one marks a temporary version, and it binds you just the same.",
@@ -541,13 +541,13 @@ export const STARTER_QUESTIONS: Question[] = [
     "categoryId": "signs",
     "prompt": "What does this road sign mean?",
     "options": [
-      "Indicates the direction in which you must proceed, drive only in the direction indicated by the arrow at the next junction.",
-      "The maximum speed, in km/h, at which you may drive past this sign.",
-      "To indicate that road users must drive to the side of an obstruction where the sign is displayed.",
-      "To indicate that the road or part of it is set aside for use by buses and minibuses only."
+      "At the next junction you may go only the way the arrow points.",
+      "This road, or the part of it the sign applies to, is set aside for taxis only.",
+      "Take this route if you want to avoid the toll road, or carry on and pay the toll fee.",
+      "You may not drive slower than the speed shown, in km/h."
     ],
     "correctIndex": 0,
-    "explanation": "Proceed in the direction shown (temporary): Indicates the direction in which you must proceed, drive only in the direction indicated by the arrow at the next junction.",
+    "explanation": "Proceed in the direction shown (temporary): At the next junction you may go only the way the arrow points. The yellow background makes it a temporary sign, put up for roadworks or an incident, and it binds you just like the permanent one. Follow it even if your usual route goes another way.",
     "difficulty": 3,
     "scope": "learners",
     "image": "/signs/regulatory/regulatory-009-06.png"
@@ -590,7 +590,7 @@ export const STARTER_QUESTIONS: Question[] = [
     "options": [
       "Three approaches to this junction each have a stop sign, so nobody has automatic priority.",
       "Going straight on or turning right, you must stop in line with the sign or behind the line.",
-      "This is a manually operated sign, with the word STOP on one side and GO on the other.",
+      "Stop while the word STOP faces you, and move off with caution only once the board is turned to GO.",
       "Traffic on all four approaches to this junction has to stop, and the order of stopping decides who goes."
     ],
     "correctIndex": 0,
@@ -636,13 +636,13 @@ export const STARTER_QUESTIONS: Question[] = [
     "categoryId": "signs",
     "prompt": "What does this road sign mean?",
     "options": [
-      "Water crosses the road at a drift ahead.",
-      "More people than usual may be crossing or walking beside the road ahead, with no marked crossing.",
-      "The road ahead narrows from both sides, and stays narrower for some distance.",
-      "Your road ends at a T-junction ahead, so you will have to turn sharply left or right."
+      "Water crosses the road at a drift ahead, so slow right down and go through gently.",
+      "Antelope and other wild animals may stray onto the road ahead.",
+      "Warthogs are known to stray onto the road in this area.",
+      "Cattle may be crossing or straying on the road ahead, and where you see one, expect more."
     ],
     "correctIndex": 0,
-    "explanation": "Drift ahead: Water crosses the road at a drift ahead. Go very slowly and test the brakes afterwards.",
+    "explanation": "Drift ahead: Water crosses the road at a drift ahead, so slow right down and go through gently. Do not drive into water if you cannot tell how deep it is. Test your brakes once you are out, because wet brakes work poorly.",
     "difficulty": 3,
     "scope": "learners",
     "image": "/signs/warning/warning-029-05.png"
@@ -716,13 +716,13 @@ export const STARTER_QUESTIONS: Question[] = [
     "categoryId": "signs",
     "prompt": "What does this road sign mean?",
     "options": [
-      "Modal transfer. At this point you can change your mode of transport, e.g. from car to train or from train to bus.",
-      "Temporary high speed exit countdown sign.",
-      "Information centre where you can obtain information about the local area, directions and so on.",
-      "This yellow plate below another sign warns of an accident on the road ahead."
+      "You can change from one kind of transport to another here, for example from a car to a train or a bus.",
+      "The red bar across the top shows that the road ahead is a dead end.",
+      "This yellow plate below another sign warns of an accident on the road ahead.",
+      "Fitted below another sign, this plate tells you that blind people may be on or crossing the road ahead."
     ],
     "correctIndex": 0,
-    "explanation": "Modal transfer point: Modal transfer. At this point you can change your mode of transport, e.g. from car to train or from train to bus.",
+    "explanation": "Modal transfer point: You can change from one kind of transport to another here, for example from a car to a train or a bus. Expect people on foot moving between vehicles, and buses pulling in and out.",
     "difficulty": 3,
     "scope": "learners",
     "image": "/signs/information/information-044-03.png"
@@ -733,9 +733,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Sheep may be crossing or straying on the road ahead, often where fences are missing.",
-      "A hazard of a general or unusual kind is ahead, often explained on a plate below the sign.",
-      "A side road joins yours ahead, on the side the sign shows, and traffic may turn in or out there.",
-      "Your road ends ahead at a T-junction set at an angle, so you will have to turn left or right."
+      "Your road ends ahead at a T-junction set at an angle, so you will have to turn left or right.",
+      "The road ahead narrows from one side only, and stays narrower for some distance.",
+      "Tractors or other slow farm vehicles regularly cross or enter the road ahead."
     ],
     "correctIndex": 0,
     "explanation": "Sheep ahead: Sheep may be crossing or straying on the road ahead, often where fences are missing. Slow down, watch both sides of the road for the next 2 km and brake rather than swerve if one steps out.",
@@ -764,9 +764,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Horses with no rider may be straying on or crossing the road ahead.",
-      "A hazard of a general or unusual kind is ahead, often explained on a plate below the sign.",
-      "A bridge or other structure less than 5 m wide is ahead, with room for only one vehicle at a time.",
-      "Steep uphill ahead. You may not cross a No Overtaking line to overtake a slow moving vehicle."
+      "Elephants are known to stray onto the road in this area.",
+      "Sheep may be crossing or straying on the road ahead, often where fences are missing.",
+      "Trams are running on the road ahead, sharing space with other traffic."
     ],
     "correctIndex": 0,
     "explanation": "Horses ahead: Horses with no rider may be straying on or crossing the road ahead. Slow down and be ready to brake firmly without swerving. A horse stands high on its legs, so in a collision it can come over the bonnet and into the windscreen.",
@@ -831,7 +831,7 @@ export const STARTER_QUESTIONS: Question[] = [
       "Pedestrians only"
     ],
     "correctIndex": 0,
-    "explanation": "This is the regulatory sign \"Pass on the side shown\". To indicate that road users must drive to the side of an obstruction where the sign is displayed.",
+    "explanation": "This is the regulatory sign \"Pass on the side shown\". You must pass the obstruction on the side that the arrow points to. The sign stands at the obstruction itself, such as a traffic island, and the arrow points down at the gap to use. Passing on the other side can put you in the path of oncoming traffic.",
     "difficulty": 2,
     "scope": "learners",
     "image": "/signs/regulatory/regulatory-009-04.png"
@@ -888,9 +888,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Elephants are known to stray onto the road in this area.",
-      "Speed humps have been built across the road ahead to slow traffic down.",
-      "Warthogs are known to stray onto the road in this area.",
-      "You are on the lesser road, and a priority road crosses it ahead."
+      "Your road ends ahead at a T-junction set at an angle, so you will have to turn left or right.",
+      "A hazard of a general or unusual kind is ahead, often explained on a plate below the sign.",
+      "The road ahead narrows from both sides, and stays narrower for some distance."
     ],
     "correctIndex": 0,
     "explanation": "Elephants ahead: Elephants are known to stray onto the road in this area. Slow right down, stay in your vehicle and keep your distance. Do not rev or hoot, since either can be taken as a challenge, and move slowly away if one looks agitated.",
@@ -919,9 +919,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "This road, or the part of it the sign applies to, is set aside for taxis only.",
-      "To indicate that the road or part of it may be used by pedestrians only.",
-      "To give drivers an opportunity to follow an alternate route or proceed on the route and pay toll fees.",
-      "To indicate that road users must drive to the side of an obstruction where the sign is displayed."
+      "Only people on foot may use this road or path, so do not drive or ride on it.",
+      "Only buses and minibuses may use this road or lane.",
+      "Take this route if you want to avoid the toll road, or carry on and pay the toll fee."
     ],
     "correctIndex": 0,
     "explanation": "Taxis only: This road, or the part of it the sign applies to, is set aside for taxis only. A blue command disc like this tells one class of road user which section to use, so every other driver must keep out, even when it looks empty.",
@@ -935,9 +935,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "Your road ends ahead at a T-junction set at an angle, so you will have to turn left or right.",
-      "A marked pedestrian crossing is coming up, and people may be on it when you arrive.",
-      "Cattle may be crossing or straying on the road ahead, and where you see one, expect more.",
-      "The road ahead may be closed by a gate, or a railway crossing with gates, booms or barriers is coming up."
+      "The gravel road you are on changes to a tarred surface ahead.",
+      "The road ahead can be unusually slippery, especially when wet.",
+      "Water crosses the road at a drift ahead, so slow right down and go through gently."
     ],
     "correctIndex": 0,
     "explanation": "Skew T-junction ahead: Your road ends ahead at a T-junction set at an angle, so you will have to turn left or right. Because the roads meet at an angle, one of the turns is much tighter than the other, so slow down early and give way to traffic on the road you are joining.",
@@ -951,9 +951,9 @@ export const STARTER_QUESTIONS: Question[] = [
     "prompt": "What does this road sign mean?",
     "options": [
       "The lane on the left of the yellow line is reserved for the exclusive use of authorized public transport vehicles.",
-      "Only police vehicles may park in this area.",
-      "Only the class of vehicle shown by the symbol may park in this area.",
-      "This area is set aside for parking, as the white P on the blue sign shows."
+      "A freeway with a separate roadway for each direction starts here, and freeway rules apply from this sign.",
+      "This area is reserved for the class of vehicle shown, but only for a limited period.",
+      "Parking here is only for a vehicle carrying people with disabilities."
     ],
     "correctIndex": 0,
     "explanation": "This regulatory sign: The lane on the left of the yellow line is reserved for the exclusive use of authorized public transport vehicles.",

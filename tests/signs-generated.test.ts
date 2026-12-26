@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GENERATED_SIGN_QUESTIONS } from "@/lib/content/signs-generated";
 import { QUESTIONS } from "@/lib/content/questions";
 import {
+  SIGNS,
   SIGNS_BY_ID,
   hasVerifiedName,
   hasCompositeImage,
@@ -67,6 +68,17 @@ describe("generated sign questions", () => {
       return correct > best;
     });
     expect(guessable.map((q) => q.id)).toEqual([]);
+  });
+
+  it("never offers raw caption text as a wrong answer", () => {
+    // Uncurated signs still hold the extractor's captions, slips included.
+    const unwritten = SIGNS.filter((s) => !hasVerifiedName(s)).map((s) => s.meaning.trim());
+    for (const q of GENERATED_SIGN_QUESTIONS.filter((x) => x.id.endsWith("-meaning"))) {
+      const wrong = q.options.filter((_, i) => i !== q.correctIndex);
+      for (const opt of wrong) {
+        expect(unwritten.some((m) => m.startsWith(opt)), `${q.id}: ${opt}`).toBe(false);
+      }
+    }
   });
 
   it("only asks a learner to name signs whose name is hand-verified", () => {

@@ -27,11 +27,8 @@ function ensureAdScript() {
   document.head.appendChild(script);
 }
 
-/**
- * Height held for the ad before it fills. A phone is usually served a 250-280px
- * rectangle, a wider column a shorter banner.
- */
-const RESERVED_HEIGHT = "min-h-[250px] sm:min-h-[100px]";
+/** Height of the development placeholder: about what an ad takes up. */
+const PLACEHOLDER_HEIGHT = "min-h-[250px] sm:min-h-[100px]";
 
 /**
  * One ad unit, with no opinion on who should see it. `AdSlot` (signed-in app)
@@ -47,6 +44,14 @@ const RESERVED_HEIGHT = "min-h-[250px] sm:min-h-[100px]";
  * the home page never scroll past the hero, and field LCP is already about 4s,
  * so a slot nobody reaches should cost them nothing and not count as an
  * impression nobody saw.
+ *
+ * Until Google fills it, the unit takes up no room and shows nothing: no label,
+ * no border, no held space. Google marks an answered request on the <ins>
+ * (data-ad-status), but a blocked one, or one from an account still waiting for
+ * approval, may get no answer at all. The label and frame used to show from the
+ * start, so every guide carried two empty boxes headed "Advertisement", which is
+ * what an AdSense reviewer saw. The cost is that the page below moves when an ad
+ * arrives; requesting it 400px early keeps most of that off screen.
  *
  * Ads are requested non-personalised. Learners here can be 16 or 17, and there
  * is no consent banner; contextual ads need neither. Serving personalised ads
@@ -109,8 +114,8 @@ export function AdUnit({
   return (
     // A group, not an <aside>: a page can carry two of these, and two identically
     // named complementary landmarks inside <main> are what axe flags.
-    // The whole slot collapses when Google has no ad to serve, so a learner never
-    // sees an empty labelled box.
+    // `group/ad` lets the label and the frame wait for a filled ad (see above).
+    // The slot can't be display:none while it waits: AdSense measures its width.
     <div
       role="group"
       aria-label="Advertisement"
@@ -118,11 +123,16 @@ export function AdUnit({
         // web-only: the server renders this slot, "Remove ads" link included,
         // even for the store app (it can't see the user agent); without this
         // the app would show it until hydration removes it.
-        "web-only mx-auto w-full max-w-5xl has-[ins[data-ad-status=unfilled]]:hidden",
+        "group/ad web-only mx-auto w-full max-w-5xl has-[ins[data-ad-status=unfilled]]:hidden",
         className,
       )}
     >
-      <div className="mb-1.5 flex items-center justify-between text-2xs text-muted-foreground">
+      <div
+        className={cn(
+          "mb-1.5 items-center justify-between text-2xs text-muted-foreground",
+          isAdsConfigured ? "hidden group-has-[ins[data-ad-status=filled]]/ad:flex" : "flex",
+        )}
+      >
         <span className="uppercase tracking-wide">Advertisement</span>
         <Link href={removeAdsHref} className="font-medium text-primary hover:underline">
           Remove ads
@@ -131,8 +141,10 @@ export function AdUnit({
       <div
         ref={frameRef}
         className={cn(
-          "overflow-hidden rounded-xl border border-border/60 bg-muted/30",
-          RESERVED_HEIGHT,
+          "overflow-hidden rounded-xl",
+          isAdsConfigured
+            ? "group-has-[ins[data-ad-status=filled]]/ad:border group-has-[ins[data-ad-status=filled]]/ad:border-border/60 group-has-[ins[data-ad-status=filled]]/ad:bg-muted/30"
+            : "border border-border/60 bg-muted/30",
         )}
       >
         {isAdsConfigured ? (
@@ -151,7 +163,7 @@ export function AdUnit({
           <div
             className={cn(
               "flex items-center justify-center px-4 text-center text-xs text-muted-foreground",
-              RESERVED_HEIGHT,
+              PLACEHOLDER_HEIGHT,
             )}
           >
             Ad placeholder (set the NEXT_PUBLIC_ADSENSE_* values to serve real ads)

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/legal-page";
+import { SignFigures } from "@/components/guides/guide-figures";
 
 export const metadata: Metadata = {
   title: "K53 road markings explained: lines, blocks & arrows",
@@ -12,9 +13,31 @@ export default function GuidePage() {
   return (
     <LegalPage
       articleSlug="k53-road-markings"
-      quiz={{ categories: ["signs"] }}
+      quiz={{ categories: ["signs"], signFamily: "marking" }}
       title="K53 road markings explained: lines, blocks & arrows"
       intro="Paint never shouts, but the learner's test grades it as strictly as any sign. Learn the grammar once — colour, pattern, orientation — and the road-scene diagrams start reading themselves."
+      faq={[
+        {
+          question: "What does a solid yellow line on the side of the road mean?",
+          answer:
+            "It depends where it is. Along the left edge of the road, with a shoulder beyond it, it is the left edge line: do not drive or overtake on the shoulder. Beside the kerb in town it means no parking at any time, although you may stop briefly to load or drop someone off.",
+        },
+        {
+          question: "What does a red line on the side of the road mean?",
+          answer:
+            "No stopping. A solid red line bans stopping at all times, except in an emergency, and a broken red line bans it during the times on the accompanying sign.",
+        },
+        {
+          question: "May you cross a solid white line in South Africa?",
+          answer:
+            "Not to overtake. You may cross a single solid line only to reach or leave an entrance on the other side, or to pass a stationary obstruction, and only when it is safe. Two solid lines side by side may be crossed only to pass a stationary vehicle or obstruction.",
+        },
+        {
+          question: "What is the difference between a stop line and a yield line?",
+          answer:
+            "A stop line is a solid white line across your lane, and you must stop completely behind it every time. A yield line is a broken white line across your lane, where you give way and stop only if you have to.",
+        },
+      ]}
     >
       <section>
         <h2>Markings live inside the signs section</h2>
@@ -69,6 +92,14 @@ export default function GuidePage() {
             the same way; move across it when it's safe to do so.
           </li>
         </ul>
+        <SignFigures
+          signs={[
+            { slug: "no-parking-solid-yellow-line", caption: "Solid yellow at the kerb: no parking, but a quick stop is allowed." },
+            { slug: "no-stopping-solid-red-line", caption: "Solid red at the kerb: no stopping, not even to drop someone off." },
+            { slug: "no-overtaking-line", caption: "One solid white line: stay on your side of it." },
+            { slug: "no-crossing-double-line", caption: "Two solid white lines: nobody crosses, from either side." },
+          ]}
+        />
         <p>
           The centre of a two-way road is <strong>white</strong> too, and the
           pattern carries the whole message: a <strong>broken</strong> white
@@ -88,8 +119,9 @@ export default function GuidePage() {
             a stop sign or red light: come to a complete standstill behind it.
           </li>
           <li>
-            <strong>Yield lines</strong> — a row of short white triangles
-            across the lane: slow down and give way before you cross them.
+            <strong>Yield lines</strong> — a broken white line across the lane,
+            where a stop line is solid: slow down and give way before you cross
+            it, and stop only if you have to.
           </li>
           <li>
             <strong>Zebra crossings</strong> — broad white stripes across the
@@ -105,6 +137,14 @@ export default function GuidePage() {
             treat any box as "don't enter unless your exit is clear".
           </li>
         </ul>
+        <SignFigures
+          signs={[
+            { slug: "stop-line", caption: "Solid across your lane: stop behind it, every time." },
+            { slug: "yield-line", caption: "Broken across your lane: give way, and stop only if you must." },
+            { slug: "block-pedestrian-crossing", caption: "White blocks: people crossing go first." },
+            { slug: "box-junction", caption: "Yellow box: stay out until your exit is clear." },
+          ]}
+        />
       </section>
       <section>
         <h2>Arrows and words painted on the tar</h2>
@@ -118,6 +158,13 @@ export default function GuidePage() {
           paint, so treat surface lettering as reinforcement: the sign is the
           authority, the paint is the reminder you can't miss.
         </p>
+        <SignFigures
+          signs={[
+            { slug: "mandatory-direction-arrows", caption: "Yellow arrows are compulsory: choose your lane before you reach them." },
+            { slug: "no-overtaking-line-ahead", caption: "These arrows warn that a solid line is about to start, so move back left." },
+            { slug: "yield-ahead-marking", caption: "A long white triangle: a yield sign or yield line is coming up." },
+          ]}
+        />
       </section>
       <section>
         <h2>Why white, yellow and red mean different things</h2>

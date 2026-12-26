@@ -14,7 +14,10 @@ Usage:
 
 Outputs:
     public/signs/<category>/<id>.png
-    scripts/signs.catalog.json
+    src/lib/content/signs.catalog.json
+
+Then run scripts/derive_sign_images.py: the manual shows no speed-limit sign
+without a plate, and draws every steady robot with all three lamps lit.
 """
 from __future__ import annotations
 import argparse, json, os, re, sys

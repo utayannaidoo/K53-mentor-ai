@@ -909,8 +909,8 @@ export const QUESTION_DIFFICULTY: Record<string, number> = {
   "gen-sign-regulatory-009-01-name": 2,
   "gen-sign-regulatory-009-02-meaning": 3,
   "gen-sign-regulatory-009-02-name": 2,
-  "gen-sign-regulatory-009-03-meaning": 1,
-  "gen-sign-regulatory-009-03-name": 1,
+  "gen-sign-regulatory-009-03-meaning": 3,
+  "gen-sign-regulatory-009-03-name": 2,
   "gen-sign-regulatory-009-04-meaning": 3,
   "gen-sign-regulatory-009-04-name": 2,
   "gen-sign-regulatory-009-05-meaning": 3,
@@ -931,6 +931,8 @@ export const QUESTION_DIFFICULTY: Record<string, number> = {
   "gen-sign-regulatory-010-06-name": 2,
   "gen-sign-regulatory-010-07-meaning": 3,
   "gen-sign-regulatory-010-07-name": 2,
+  "gen-sign-regulatory-020-04-disc-meaning": 1,
+  "gen-sign-regulatory-020-04-disc-name": 1,
   "gen-sign-regulatory-011-01-meaning": 1,
   "gen-sign-regulatory-011-01-name": 1,
   "gen-sign-regulatory-011-02-meaning": 1,
@@ -943,6 +945,7 @@ export const QUESTION_DIFFICULTY: Record<string, number> = {
   "gen-sign-regulatory-011-05-name": 1,
   "gen-sign-regulatory-011-06-meaning": 3,
   "gen-sign-regulatory-011-06-name": 2,
+  "gen-sign-regulatory-011-07-meaning": 1,
   "gen-sign-regulatory-011-07-name": 1,
   "gen-sign-regulatory-012-01-meaning": 1,
   "gen-sign-regulatory-012-01-name": 1,
@@ -984,7 +987,9 @@ export const QUESTION_DIFFICULTY: Record<string, number> = {
   "gen-sign-regulatory-014-07-name": 2,
   "gen-sign-regulatory-016-01-meaning": 3,
   "gen-sign-regulatory-016-01-name": 2,
+  "gen-sign-regulatory-016-02-meaning": 3,
   "gen-sign-regulatory-016-02-name": 2,
+  "gen-sign-regulatory-016-03-meaning": 3,
   "gen-sign-regulatory-016-03-name": 2,
   "gen-sign-regulatory-017-01-meaning": 3,
   "gen-sign-regulatory-017-01-name": 2,
@@ -2267,6 +2272,7 @@ export const FLASHCARD_META: ContentMeta[] = [
   { id: "fcd_gen-sign-regulatory-007-02-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-008-04-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-009-02-meaning", categoryId: "signs" },
+  { id: "fcd_gen-sign-regulatory-009-03-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-009-06-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-010-01-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-010-02-meaning", categoryId: "signs" },
@@ -2292,8 +2298,8 @@ export const FLASHCARD_META: ContentMeta[] = [
   { id: "fcd_gen-sign-regulatory-014-05-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-014-07-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-016-01-meaning", categoryId: "signs" },
-  { id: "fcd_gen-sign-regulatory-016-02-name", categoryId: "signs" },
-  { id: "fcd_gen-sign-regulatory-016-03-name", categoryId: "signs" },
+  { id: "fcd_gen-sign-regulatory-016-02-meaning", categoryId: "signs" },
+  { id: "fcd_gen-sign-regulatory-016-03-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-017-01-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-017-02-meaning", categoryId: "signs" },
   { id: "fcd_gen-sign-regulatory-017-05-meaning", categoryId: "signs" },
@@ -2521,4 +2527,4 @@ export const MODULE_META: ModuleMeta[] = [
  * stale — which is what stops a content sprint being invisible to everyone who
  * synced before it.
  */
-export const CONTENT_VERSION = "688c0fbf8db9";
+export const CONTENT_VERSION = "9bba471ac7bd";

@@ -73,13 +73,13 @@ export const SIGN_CATEGORY_PAGES: SignCategoryPage[] = [
         subcategory: "Command Signs",
         heading: "Command signs: the blue circles",
         intro:
-          "A blue circle tells you what you must do: keep to the side shown, go in the direction of the arrow, switch your headlights on. Some name a class of road user, such as taxis, buses or cyclists, who must use a road or lane that others may not.",
+          "A blue circle tells you what you must do: keep to the side shown, go in the direction of the arrow, switch your headlights on, drive at least the speed shown. Some name a class of road user, such as taxis, buses or cyclists, who must use a road or lane that others may not.",
       },
       {
         subcategory: "Prohibition Signs",
         heading: "Prohibition signs: the red rings",
         intro:
-          "A red ring bans whatever it shows: a turn, overtaking, stopping, parking, or a class of road user. Read the plate below it too: it can limit the ban to certain hours, a distance or a class of vehicle.",
+          "A red ring bans whatever it shows: a turn, overtaking, stopping, parking, a class of road user, or driving faster than the number in it. Read the plate below it too: it can limit the ban to certain hours, a distance or a class of vehicle.",
       },
       {
         subcategory: "Reservation Signs",
@@ -121,6 +121,11 @@ export const SIGN_CATEGORY_PAGES: SignCategoryPage[] = [
         pair: "Reserved or prohibited",
         detail:
           "An R sign sets a lane or bay aside for the vehicle shown. A red ring around the same symbol bans it.",
+      },
+      {
+        pair: "Speed limit or minimum speed",
+        detail:
+          "Look at the colour, not the number. In a red ring, 50 is the most you may drive. On a blue disc, 50 is the least you may drive, on a road where slow vehicles would hold up the traffic.",
       },
       {
         pair: "Speed limit or recommended speed",

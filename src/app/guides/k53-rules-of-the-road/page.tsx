@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/legal-page";
+import { SignFigures } from "@/components/guides/guide-figures";
 
 export const metadata: Metadata = {
   title: "K53 rules of the road: speed limits & distances",
@@ -59,8 +60,16 @@ export default function GuidePage() {
         </ul>
         <p>
           These are the general limits. A speed-limit sign replaces them for the stretch of road
-          it governs, and a traffic officer's instruction overrides any sign or rule.
+          it governs, and a traffic officer's instruction overrides any sign or rule. Check the
+          colour as well as the number: only the red ring is a limit.
         </p>
+        <SignFigures
+          signs={[
+            { slug: "speed-limit", caption: "Red ring: the most you may drive." },
+            { slug: "minimum-speed", caption: "Blue disc: the least you may drive." },
+            { slug: "recommended-speed-plate", caption: "Plate under a warning: the speed advised for that hazard." },
+          ]}
+        />
       </section>
       <section>
         <h2>Following distance</h2>
@@ -122,8 +131,17 @@ export default function GuidePage() {
         </ul>
         <p>
           Stopping and parking are different questions with different numbers. The test relies on
-          learners mixing up the 5, 6 and 9 metre rules.
+          learners mixing up the 5, 6 and 9 metre rules. Signs and kerb lines make the same
+          distinction:
         </p>
+        <SignFigures
+          signs={[
+            { slug: "no-parking", caption: "P: you may stop briefly, but not park." },
+            { slug: "no-stopping", caption: "S: you may not stop at all." },
+            { slug: "no-parking-solid-yellow-line", caption: "Yellow line at the kerb: no parking." },
+            { slug: "no-stopping-solid-red-line", caption: "Red line at the kerb: no stopping." },
+          ]}
+        />
       </section>
       <section>
         <h2>Overtaking</h2>
@@ -144,6 +162,13 @@ export default function GuidePage() {
             daylight, with at least 150 m of clear shoulder ahead.
           </li>
         </ul>
+        <SignFigures
+          signs={[
+            { slug: "no-overtaking", caption: "No overtaking for the next 500 m, or for the distance on a plate." },
+            { slug: "no-overtaking-by-goods-vehicles", caption: "The same ban, for goods vehicles only." },
+            { slug: "no-overtaking-line", caption: "A solid line on your side: do not cross it to overtake." },
+          ]}
+        />
       </section>
       <section>
         <h2>Lights, hooter and tyres</h2>

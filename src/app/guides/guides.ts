@@ -48,7 +48,7 @@ export const GUIDES = [
     title: "South African road signs explained: shapes, colours & categories",
     description:
       "Regulatory, warning and guidance signs — what each shape and colour is allowed to tell you, and how the test examines them.",
-    updated: "2026-08-22",
+    updated: "2026-12-26",
   },
   {
     slug: "book-your-learners-licence",
@@ -62,7 +62,7 @@ export const GUIDES = [
     title: "K53 road markings explained: lines, blocks & arrows",
     description:
       "What every painted line, block and arrow on South African roads means — and how markings are examined in the learner's test.",
-    updated: "2026-08-22",
+    updated: "2026-12-26",
   },
   {
     slug: "failed-learners-test",
@@ -76,21 +76,21 @@ export const GUIDES = [
     title: "K53 rules of the road: speed limits, distances & the numbers to know",
     description:
       "The speed limits, parking and stopping distances, alcohol limits and overtaking rules the learner's test asks about — in one place.",
-    updated: "2026-11-18",
+    updated: "2026-12-26",
   },
   {
     slug: "four-way-stop-right-of-way",
     title: "Four-way stops, traffic circles & right of way in South Africa",
     description:
       "Who goes first at a four-way stop, a traffic circle, a flashing robot and an unmarked junction — the right-of-way rules, plainly.",
-    updated: "2026-10-11",
+    updated: "2026-12-26",
   },
   {
     slug: "k53-vehicle-controls",
     title: "K53 vehicle controls: the 8 questions that sink strong attempts",
     description:
       "Clutch, brake, accelerator, gears, parking brake, steering and mirrors — what each control does and how the test asks about it.",
-    updated: "2026-10-11",
+    updated: "2026-12-26",
   },
   {
     slug: "k53-driving-test",
@@ -160,7 +160,7 @@ export const GUIDES = [
     title: "Can learners drive on the freeway? South African freeway rules",
     description:
       "Yes, with a licensed supervisor — and here's who is banned from a freeway, when you may stop on one, and the lane rules in regulation 323.",
-    updated: "2026-11-18",
+    updated: "2026-12-26",
   },
   {
     slug: "what-to-do-after-a-car-accident",

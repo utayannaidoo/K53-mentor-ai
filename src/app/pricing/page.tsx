@@ -7,7 +7,7 @@ import { Faq } from "@/components/landing/faq";
 export const metadata: Metadata = {
   title: "Pricing — free K53 practice, paid AI coach",
   description:
-    "Start free with the K53 diagnostic, then one affordable plan covers every licence code — car, motorcycle and heavy vehicle. Cheaper than failing the test once.",
+    "Every question, flashcard and mock exam is free, with ads. A plan removes the ads and adds the AI coach, for every licence code: car, motorcycle and heavy vehicle.",
 };
 
 export default function PricingPage() {
@@ -20,8 +20,8 @@ export default function PricingPage() {
             One plan to pass. One to keep driving well.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Start with a free diagnostic. Upgrade when you&apos;re ready — one plan costs less than a
-            single failed re-test.
+            All the study material is free, with ads. A plan removes the ads and adds the AI coach,
+            and it costs less than a single failed re-test.
           </p>
         </div>
         <PricingSection withHeading={false} className="pt-10 sm:pt-16" />
