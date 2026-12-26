@@ -117,9 +117,10 @@ describe("buildWelcomeEmail", () => {
   // Free signups previously got no email at all — the only welcome in the
   // system was bundled into the payment receipt, so the people still deciding
   // whether to pay heard from us least.
-  it("points at the diagnostic, which is the first thing worth doing", () => {
+  it("points at practice, not at the starting diagnostic that was retired", () => {
     const mail = buildWelcomeEmail({ firstName: "Sam" });
-    expect(mail.text).toMatch(/diagnostic/i);
+    expect(mail.text).toMatch(/practice session/i);
+    expect(`${mail.subject} ${mail.text} ${mail.html}`).not.toMatch(/diagnostic/i);
     expect(mail.html).toContain(`href="${SITE_URL}/dashboard"`);
   });
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/legal-page";
+import { SignFigures } from "@/components/guides/guide-figures";
 
 export const metadata: Metadata = {
   title: "Four-way stop & right of way rules in South Africa",
@@ -57,6 +58,13 @@ export default function GuidePage() {
           <li>If you cannot tell who stopped first, yield to the vehicle on your right.</li>
           <li>Where there is no stop line, stop with the front of your vehicle behind the sign.</li>
         </ul>
+        <SignFigures
+          signs={[
+            { slug: "four-way-stop", caption: "The 4 tells you that all four approaches must stop." },
+            { slug: "three-way-stop", caption: "A 3 means three approaches stop. The order works the same way." },
+            { slug: "stop-line", caption: "Stop behind the line, not on it." },
+          ]}
+        />
       </section>
       <section>
         <h2>Stop signs and yield signs</h2>
@@ -67,6 +75,13 @@ export default function GuidePage() {
           <Link href="/road-signs/regulatory-signs#stop">stop sign</Link> and the{" "}
           <Link href="/road-signs/regulatory-signs#yield">yield sign</Link>.
         </p>
+        <SignFigures
+          signs={[
+            { slug: "stop", caption: "A full stop every time, even with nobody around." },
+            { slug: "yield", caption: "Give way. Stop only if somebody is coming." },
+            { slug: "yield-line", caption: "The broken line has the same force, even without a sign." },
+          ]}
+        />
       </section>
       <section>
         <h2>Traffic circles and mini-circles</h2>
@@ -84,6 +99,13 @@ export default function GuidePage() {
           </li>
           <li>Enter only when there is a safe gap, and never stop inside the circle.</li>
         </ul>
+        <SignFigures
+          signs={[
+            { slug: "traffic-circle-ahead", caption: "A circle is ahead: be ready to yield." },
+            { slug: "proceed-clockwise-at-the-junction", caption: "Travel clockwise around it." },
+            { slug: "mini-circle-marking", caption: "A mini-circle seen from above, with its yield lines." },
+          ]}
+        />
       </section>
       <section>
         <h2>Robots (traffic signals)</h2>
@@ -105,6 +127,13 @@ export default function GuidePage() {
             intersection you cannot clear before the signal changes.
           </li>
         </ul>
+        <SignFigures
+          signs={[
+            { slug: "traffic-signal-red", caption: "Stop behind the line and wait." },
+            { slug: "traffic-signal-amber", caption: "Stop, unless you are too close to stop safely." },
+            { slug: "traffic-signal-green", caption: "Go, once the intersection is clear." },
+          ]}
+        />
       </section>
       <section>
         <h2>Turning</h2>

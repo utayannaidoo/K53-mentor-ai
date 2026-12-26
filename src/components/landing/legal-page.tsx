@@ -7,7 +7,7 @@ import { AUTHOR, JsonLd, PUBLISHER, breadcrumbSchema } from "@/lib/seo";
 import { GUIDES, RELATED_GUIDES } from "@/app/guides/guides";
 import { GuideQuiz } from "@/components/guides/guide-quiz";
 import { PublicAdSlot } from "@/components/ads/public-ad-slot";
-import type { CategoryId } from "@/types";
+import type { CategoryId, SignCategory } from "@/types";
 
 /**
  * A guide's sections with an ad between them, halfway down. A reader who gets
@@ -57,9 +57,10 @@ export function LegalPage({
   articleSlug?: string;
   /**
    * Guides only: end the article with a five-question quiz from the starter
-   * pack, optionally narrowed to the categories the guide is about.
+   * pack, optionally narrowed to the categories the guide is about, and to one
+   * family of signs within them.
    */
-  quiz?: { categories?: CategoryId[] };
+  quiz?: { categories?: CategoryId[]; signFamily?: SignCategory };
   /**
    * Guides only: the follow-up questions a reader of this guide searches next,
    * rendered as a closing section and emitted as FAQPage structured data.
@@ -184,7 +185,11 @@ export function LegalPage({
               restyle the quiz's own paragraphs and lists. */}
           {articleSlug && quiz && (
             <div className="mt-12">
-              <GuideQuiz slug={articleSlug} categories={quiz.categories} />
+              <GuideQuiz
+                slug={articleSlug}
+                categories={quiz.categories}
+                signFamily={quiz.signFamily}
+              />
             </div>
           )}
           {/* Who wrote it, how it was checked, and how to report an error: the

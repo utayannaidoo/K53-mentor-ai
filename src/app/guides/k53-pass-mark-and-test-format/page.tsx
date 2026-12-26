@@ -5,7 +5,7 @@ import { LegalPage } from "@/components/landing/legal-page";
 export const metadata: Metadata = {
   title: "K53 pass mark & test format explained (per-section pass marks)",
   description:
-    "The K53 learner's test is 64 questions in three sections, and you must pass each section separately. The pass marks, worked examples of how people fail with a high total, and what the regulation itself says.",
+    "The K53 learner's test is 64 questions in three sections, and you must pass each section separately. The pass marks, worked examples of how people fail with a high total, and how to sit a mock test that shows if you're ready.",
 };
 
 export default function GuidePage() {
@@ -183,16 +183,48 @@ export default function GuidePage() {
         <p>
           Aim for a buffer, not the line. Test-day nerves cost most people a question or two, so
           practise until you're comfortably over the pass mark in every section, not just touching
-          it. Then sit full papers against the clock, scored per section the way the real one is.
-          Our <Link href="/guides/k53-mock-test">mock test guide</Link> explains how to run one,
-          and the ten-question <Link href="/free-quiz">free K53 practice test</Link> shows you
-          which section would let you down.
+          it. The ten-question <Link href="/free-quiz">free K53 practice test</Link> is a quick
+          first look at which section would let you down.
         </p>
         <p>
           K53 Mentor's study plan works the same way: it looks at your per-section accuracy and
           puts your weakest section in front of you first, and its mock exams apply the real
           section pass marks, so a practice paper fails you for exactly the reasons the real one
           would.
+        </p>
+      </section>
+      <section id="mock-test" className="scroll-mt-24">
+        <h2>How to sit a mock test that means something</h2>
+        <p>
+          Answering ten questions over coffee shows whether you recognise the material. It
+          doesn't show whether you can do it 64 times in a row on a clock. A mock only tells you
+          that if you sit it the way you'll sit the real paper:
+        </p>
+        <ul>
+          <li>
+            <strong>One sitting, 64 questions, 60 minutes.</strong> No pausing, and nothing looked
+            up until the end.
+          </li>
+          <li>
+            <strong>Mark each section against its own pass mark.</strong> Write down three scores,
+            not one: controls out of 8, signs out of 28, rules out of 28. If any one is under, the
+            mock is a fail.
+          </li>
+          <li>
+            <strong>Sort your mistakes into two piles.</strong> Things you didn't know need study.
+            Things you knew but misread, often because <em>must</em>, <em>may</em> or{" "}
+            <em>must not</em> slipped past you, need slower reading.
+          </li>
+          <li>
+            <strong>Repair before you repeat.</strong> Spend the next few days on your weakest
+            section, then sit another paper. A second mock the same evening mostly measures how
+            tired you are.
+          </li>
+        </ul>
+        <p>
+          Between papers, compare your weakest section rather than your total. You're ready when
+          every section clears its pass mark with room to spare on more than one paper in a row,
+          not when one mock happens to go well.
         </p>
       </section>
       <section>
@@ -206,9 +238,11 @@ export default function GuidePage() {
           </li>
           <li>
             If you pass and pay the issue fee, the government's service page says the learner's
-            licence is issued the same day. If you don't pass, our guide on{" "}
-            <Link href="/guides/failed-learners-test">what happens after a fail</Link> covers
-            rebooking.
+            licence is issued the same day. If you don't pass, see{" "}
+            <Link href="/guides/how-the-k53-learners-test-works#if-you-dont-pass">
+              what to do after a fail
+            </Link>
+            .
           </li>
         </ul>
       </section>

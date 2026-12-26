@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/legal-page";
+import { SignFigures } from "@/components/guides/guide-figures";
 
 export const metadata: Metadata = {
   title: "Can learners drive on the freeway? SA freeway rules",
@@ -87,6 +88,14 @@ export default function GuidePage() {
           cross ends a restriction, and you can browse the regulatory signs in the{" "}
           <Link href="/road-signs">road signs library</Link>.
         </p>
+        <SignFigures
+          signs={[
+            { slug: "dual-carriage-freeway-begins", caption: "Freeway rules start here. Two roadways, one for each direction." },
+            { slug: "single-carriage-freeway-begins", caption: "Freeway rules start here too, but both directions share one roadway." },
+            { slug: "end-of-dual-carriage-freeway", caption: "The red cross ends the freeway and its rules." },
+            { slug: "freeway-exit-countdown-markers", caption: "Three bars is 300 m to the exit, two is 200 m and one is 100 m." },
+          ]}
+        />
       </section>
       <section>
         <h2>Stopping, and what to do if you must</h2>

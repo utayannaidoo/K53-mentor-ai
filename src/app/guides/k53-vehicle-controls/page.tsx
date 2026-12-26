@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/legal-page";
+import { ControlsFigure } from "@/components/guides/controls-figure";
 
 export const metadata: Metadata = {
   title: "K53 vehicle controls explained: clutch, brakes & gears",
@@ -38,6 +39,15 @@ export default function GuidePage() {
         },
       ]}
     >
+      <section>
+        <h2>Where every control is</h2>
+        <p>
+          This is a right-hand-drive car with a manual gearbox, seen from the seats. Layouts
+          differ a little between makes, but the pedals are always in this order. Cover the list
+          and see how many of the twelve you can name.
+        </p>
+        <ControlsFigure />
+      </section>
       <section>
         <h2>The foot controls</h2>
         <ul>

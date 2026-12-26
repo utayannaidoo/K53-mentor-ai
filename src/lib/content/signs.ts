@@ -64,12 +64,29 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "No vehicles may enter this road in this direction at any time. You will usually meet it at the end of a one-way street or off-ramp, where traffic would be coming towards you, so find another route rather than turning in.",
   },
-  "regulatory-008-02": { name: "One-way roadway (left)" },
-  "regulatory-008-03": { name: "One-way roadway (right)" },
+  "regulatory-008-02": {
+    name: "One-way roadway (left)",
+    meaning:
+      "Traffic on the road ahead flows one way, to the left, so you may only turn left into it. Turning right would put you head-on into the traffic coming down it. Check for pedestrians on both sides before you turn.",
+  },
+  "regulatory-008-03": {
+    name: "One-way roadway (right)",
+    meaning:
+      "The road you are about to join is one-way to the right, so you may only turn right into it. Follow the arrow even when the street looks empty. If you need to go the other way, take a different street.",
+  },
+  // Blue disc = command, so this number is a floor. It was named "Speed limit"
+  // until December 2026, which taught the opposite of what the sign means.
   "regulatory-009-03": {
+    name: "Minimum speed",
+    meaning:
+      "You may not drive slower than the speed shown, in km/h. It is used on roads where slow vehicles could disrupt the flow of traffic. The same number inside a red ring means the opposite: it is the most you may drive.",
+  },
+  // Cut from regulatory-020-04 by scripts/derive_sign_images.py, because the
+  // manual never shows a speed limit without a plate.
+  "regulatory-020-04-disc": {
     name: "Speed limit",
     meaning:
-      "The maximum speed, in km/h, at which you may drive past this sign. Exceeding it is an offence.",
+      "The maximum speed, in km/h, at which you may drive past this sign. Exceeding it is an offence. It is a ceiling for good conditions and not a target, so go slower in rain, mist or heavy traffic.",
   },
   "regulatory-011-01": {
     name: "No left turn",
@@ -89,7 +106,7 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
   "regulatory-011-07": {
     name: "No parking",
     meaning:
-      "You may not park here at any time. (Stricter than it sounds — you may briefly stop to load or set down, but not leave the vehicle parked.)",
+      "You may not park here at any time, but you may stop briefly to load or set someone down. It is the looser of two similar signs: no stopping, marked with an S, bans even that.",
   },
   "regulatory-012-01": {
     name: "No overtaking",
@@ -121,7 +138,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "A steep downhill stretch is ahead, which can be a particular hazard for heavy vehicles. Change to a lower gear before you start down if necessary, to protect your brakes from overheating, and allow a longer stopping distance, especially when heavily laden.",
   },
-  "warning-027-05": { name: "Steep ascent ahead" },
+  "warning-027-05": {
+    name: "Steep ascent ahead",
+    meaning:
+      "A steep uphill is coming, so expect slow vehicles ahead of you. Leave a longer gap in front, and be patient behind a truck that is losing speed. You may not cross a no-overtaking line to get past it, however slowly it is moving.",
+  },
   "warning-037-01": {
     name: "Pedestrian crossing ahead",
     meaning:
@@ -166,7 +187,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
       "A tunnel is coming up on the road ahead, and you may need your headlights to see in it. Slow down, switch them on dipped before you enter and do not overtake. You may not stop inside it or within 6 m of it.",
   },
   "warning-027-06": { name: "Slow-moving vehicles ahead" },
-  "warning-028-01": { name: "Gravel road begins" },
+  "warning-028-01": {
+    name: "Gravel road begins",
+    meaning:
+      "The tar ends ahead and the road becomes gravel. Slow down before you reach it, because loose stones can damage windscreens and paintwork and give your tyres less grip. Drop further back from the vehicle in front.",
+  },
   "warning-028-02": {
     name: "Tarred road begins",
     meaning:
@@ -207,17 +232,41 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "Rocks or stones can fall onto the road ahead from a cutting, especially after rain. Slow down, watch the rock face as well as the surface, and be ready to stop for broken rock lying in your lane.",
   },
-  "regulatory-007-01": { name: "Stop / Go (manually operated)" },
-  "regulatory-008-04": { name: "One-way roadway (straight ahead)" },
+  "regulatory-007-01": {
+    name: "Stop / Go (manually operated)",
+    meaning:
+      "Stop while the word STOP faces you, and move off with caution only once the board is turned to GO. A flag person turns it by hand, usually at roadworks, and you must obey it like any other stop instruction.",
+  },
+  "regulatory-008-04": {
+    name: "One-way roadway (straight ahead)",
+    meaning:
+      "This road is one-way in the direction you are already travelling. Every lane runs your way, so choose the one you need for your next turn early. You may not turn back and drive against the arrow.",
+  },
   "regulatory-009-07": {
     name: "Proceed clockwise at the junction",
     meaning:
       "You must travel clockwise around the junction ahead, keeping the centre on your right. This blue disc is a command rather than a warning. Yield to vehicles approaching from your right in the roundabout when they are close enough to be a danger.",
   },
-  "regulatory-010-02": { name: "Buses and minibuses only" },
-  "regulatory-010-05": { name: "Goods vehicles only" },
-  "regulatory-010-06": { name: "Pedestrians only" },
-  "regulatory-010-07": { name: "Cyclists and pedestrians only" },
+  "regulatory-010-02": {
+    name: "Buses and minibuses only",
+    meaning:
+      "Only buses and minibuses may use this road or lane. If you are driving anything else, stay out of it, even when it would take you past a queue. The version shown is yellow, so it is temporary.",
+  },
+  "regulatory-010-05": {
+    name: "Goods vehicles only",
+    meaning:
+      "This road or lane is set aside for goods vehicles, whatever their mass. Drivers of other vehicles must keep out of it. A similar sign with a figure in tons admits only the heavier ones, and a yellow background, as here, means the rule is temporary.",
+  },
+  "regulatory-010-06": {
+    name: "Pedestrians only",
+    meaning:
+      "Only people on foot may use this road or path, so do not drive or ride on it. The yellow background shown here marks it as temporary, and it has the same force as the permanent sign.",
+  },
+  "regulatory-010-07": {
+    name: "Cyclists and pedestrians only",
+    meaning:
+      "This road or path is for cyclists and people on foot only. It also shows each group which part of it to use. Drivers must stay off it, and should watch for cyclists rejoining the road where it ends.",
+  },
   "regulatory-011-03": {
     name: "No left turn at intersection",
     meaning:
@@ -238,7 +287,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "Hawkers may not trade within 75 m on either side of this sign, at any time of the day or night. Do not stop or park for hawkers here either, because this sign is used where the road is narrow or a parked vehicle could block other drivers' view.",
   },
-  "regulatory-012-07": { name: "No pedestrians" },
+  "regulatory-012-07": {
+    name: "No pedestrians",
+    meaning:
+      "People on foot may not go past this sign, because they would endanger themselves and traffic. A road onto a freeway is one example, since pedestrians are banned from freeways. Drivers should still look out for anyone who has ignored it.",
+  },
   "regulatory-014-03": {
     name: "Parking for people with disabilities",
     meaning:
@@ -289,7 +342,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "The road ahead leads to a jetty edge or river bank, so there may be water just beyond the road. Slow down and look out for where the road ends, so that you can stop in time.",
   },
-  "warning-029-05": { name: "Drift ahead" },
+  "warning-029-05": {
+    name: "Drift ahead",
+    meaning:
+      "Water crosses the road at a drift ahead, so slow right down and go through gently. Do not drive into water if you cannot tell how deep it is. Test your brakes once you are out, because wet brakes work poorly.",
+  },
   "warning-029-06": {
     name: "Reduced visibility ahead",
     meaning:
@@ -367,15 +424,31 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "Tractors or other slow farm vehicles regularly cross or enter the road ahead. Slow down near farm gates and junctions, and overtake only where the markings allow and you can see the road is clear.",
   },
-  "regulatory-009-04": { name: "Pass on the side shown" },
-  "regulatory-009-05": { name: "Proceed in the direction shown" },
+  "regulatory-009-04": {
+    name: "Pass on the side shown",
+    meaning:
+      "You must pass the obstruction on the side that the arrow points to. The sign stands at the obstruction itself, such as a traffic island, and the arrow points down at the gap to use. Passing on the other side can put you in the path of oncoming traffic.",
+  },
+  "regulatory-009-05": {
+    name: "Proceed in the direction shown",
+    meaning:
+      "From this sign you may drive only in the direction the arrow shows. Get into the correct lane as soon as you see it. A no-turn sign bans one direction and leaves the others open, but this one leaves only the direction shown.",
+  },
   "regulatory-012-02": {
     name: "No overtaking by goods vehicles",
     meaning:
       "Goods vehicles may not overtake for the next 500 m past this sign. The lorries in the symbol show who the ban is aimed at, so other vehicles may still overtake where road markings and conditions allow it.",
   },
-  "regulatory-012-03": { name: "No hooter" },
-  "regulatory-013-01": { name: "Bus lane reservation" },
+  "regulatory-012-03": {
+    name: "No hooter",
+    meaning:
+      "You may not use your hooter for 100 m after you pass this sign. It keeps noise down near places such as hospitals and homes. A vehicle that is itself too noisy may not go past it at all.",
+  },
+  "regulatory-013-01": {
+    name: "Bus lane reservation",
+    meaning:
+      "The lane to the left of the broken yellow line is reserved for buses. The R stands for reserved, and the symbol above it shows which vehicles may use the lane. Other vehicles must stay out of it, even in slow traffic.",
+  },
   "regulatory-014-01": {
     name: "Parking reservation",
     meaning:
@@ -440,12 +513,36 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "The road you are travelling on has priority at the junction ahead. Do not slow down unnecessarily, but make sure that other traffic is actually yielding before you go through.",
   },
-  "information-044-03": { name: "Modal transfer point" },
-  "information-044-04": { name: "Information centre" },
-  "regulatory-009-02": { name: "Alternative route to toll road" },
-  "regulatory-010-04": { name: "Heavy goods vehicles only" },
-  "regulatory-013-06": { name: "Reserved stop zone" },
-  "regulatory-013-07": { name: "Temporary lane reservation" },
+  "information-044-03": {
+    name: "Modal transfer point",
+    meaning:
+      "You can change from one kind of transport to another here, for example from a car to a train or a bus. Expect people on foot moving between vehicles, and buses pulling in and out.",
+  },
+  "information-044-04": {
+    name: "Information centre",
+    meaning:
+      "You can stop here for information about the local area, including directions. The letter i stands for information, and following the sign is optional.",
+  },
+  "regulatory-009-02": {
+    name: "Alternative route to toll road",
+    meaning:
+      "Take this route if you want to avoid the toll road, or carry on and pay the toll fee. The T stands for toll. Decide early, so that you are not changing lanes at the last moment.",
+  },
+  "regulatory-010-04": {
+    name: "Heavy goods vehicles only",
+    meaning:
+      "Only goods vehicles heavier than the mass on the sign may use this road or lane. The figure is the gross mass in tons, so 10 t means a vehicle or combination of more than 10 tons. Everyone else must use another part of the road.",
+  },
+  "regulatory-013-06": {
+    name: "Reserved stop zone",
+    meaning:
+      "Only the class of vehicle shown, run by the organisation whose logo appears, may stop in this zone. In this example it is a bus stop. Do not stop there yourself, even to drop someone off.",
+  },
+  "regulatory-013-07": {
+    name: "Temporary lane reservation",
+    meaning:
+      "This part of the road is reserved for the vehicles shown, but only temporarily. The example keeps it for taxis. Yellow in place of blue is what makes it temporary, and other drivers must stay out for as long as it is up.",
+  },
   "regulatory-014-02": {
     name: "Parking for the class shown",
     meaning:
@@ -456,7 +553,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "This area is reserved for the class of vehicle shown, but only for a limited period. Its yellow background marks it as temporary, with the same force as a permanent sign, so other vehicles must stay out while it is up.",
   },
-  "marking-081-01": { name: "Exclusive parking bay" },
+  "marking-081-01": {
+    name: "Exclusive parking bay",
+    meaning:
+      "This bay is kept for one kind of vehicle, and no other vehicle may park in it. A letter beside the bay shows which kind: the A in this example stands for ambulance.",
+  },
 
   // Batch 8 — moving-hazard animals, junction layouts, and the stop/command
   // signs. Every name below was confirmed against the rendered PNG rather than
@@ -565,7 +666,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "You must switch your headlights on from this sign onwards, on dipped beam, so that you can see and be seen. The instruction lasts until a matching sign with a red cross through it.",
   },
-  "regulatory-009-06": { name: "Proceed in the direction shown (temporary)" },
+  "regulatory-009-06": {
+    name: "Proceed in the direction shown (temporary)",
+    meaning:
+      "At the next junction you may go only the way the arrow points. The yellow background makes it a temporary sign, put up for roadworks or an incident, and it binds you just like the permanent one. Follow it even if your usual route goes another way.",
+  },
   "regulatory-010-01": {
     name: "Taxis only",
     meaning:
@@ -576,7 +681,11 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "You may not stop here, not even for a moment to drop someone off. The only exceptions are to obey a traffic light or traffic officer or to avoid a collision. The ban keeps traffic flowing and stops stationary vehicles from blocking other drivers' view.",
   },
-  "regulatory-012-04": { name: "No picking up of passengers" },
+  "regulatory-012-04": {
+    name: "No picking up of passengers",
+    meaning:
+      "Drivers may not pick up passengers for the next 500 m. The raised thumb is a hitch-hiker's, and people on foot may not wait here for a lift. Go past that distance first, and then stop only where it is safe and legal.",
+  },
   "regulatory-017-01": {
     name: "End of toll road",
     meaning:
@@ -743,8 +852,16 @@ const CURATED: Record<string, { name: string; meaning?: string }> = {
     meaning:
       "Access is allowed, but you may not drive through a residential area without stopping to break your journey. Keep to 30 km/h, give way to all pedestrians and watch for children playing in the street. Vehicles over 3 500 kg or with more than 10 passenger seats may enter only for local access or deliveries.",
   },
-  "regulatory-016-02": { name: "Dual-carriage freeway begins" },
-  "regulatory-016-03": { name: "Single-carriage freeway begins" },
+  "regulatory-016-02": {
+    name: "Dual-carriage freeway begins",
+    meaning:
+      "A freeway with a separate roadway for each direction starts here, and freeway rules apply from this sign. You may not stop except in a signed stopping area or for a cause beyond your control. If someone behind you in the right-hand lane wants to overtake, move one lane left when it is safe and do not speed up.",
+  },
+  "regulatory-016-03": {
+    name: "Single-carriage freeway begins",
+    meaning:
+      "A freeway with one roadway carrying both directions starts here, and freeway rules apply from this sign. Pedestrians, bicycles, animal-drawn vehicles, tractors and motorcycles of 50 cc or less may not use it. You may not stop except in a signed stopping area or for a cause beyond your control.",
+  },
   "information-045-02": {
     name: "Recommended speed plate",
     meaning:
@@ -879,7 +996,8 @@ const SIGN_KEY_TO_ID = {
   no_entry: "regulatory-008-01",
   one_way_left: "regulatory-008-02",
   one_way_right: "regulatory-008-03",
-  speed_limit: "regulatory-009-03",
+  speed_limit: "regulatory-020-04-disc",
+  minimum_speed: "regulatory-009-03",
   no_left_turn: "regulatory-011-01",
   no_right_turn: "regulatory-011-02",
   no_u_turn: "regulatory-011-05",

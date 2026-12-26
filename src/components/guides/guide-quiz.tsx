@@ -7,8 +7,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { StartCta } from "@/components/landing/start-cta";
 import { Skeleton } from "@/components/ui/skeleton";
 import { track } from "@/lib/analytics";
+import { withShuffledOptions } from "@/lib/quiz/shuffle-options";
 import { cn, glass, shuffle } from "@/lib/utils";
-import type { CategoryId, Question } from "@/types";
+import type { CategoryId, Question, SignCategory } from "@/types";
 
 const QUIZ_LENGTH = 5;
 
@@ -22,8 +23,20 @@ const QUIZ_LENGTH = 5;
  * Draws from the bundled starter pack — the content any signed-out visitor is
  * already entitled to — learner's scope only, and imports it on mount rather
  * than at module scope so the guide's first load stays light.
+ *
+ * `signFamily` puts questions that show a sign of that family first. "signs" is
+ * one category for signs, signals and markings, so without it the road-markings
+ * guide asked about warning signs.
  */
-export function GuideQuiz({ slug, categories }: { slug: string; categories?: CategoryId[] }) {
+export function GuideQuiz({
+  slug,
+  categories,
+  signFamily,
+}: {
+  slug: string;
+  categories?: CategoryId[];
+  signFamily?: SignCategory;
+}) {
   const [questions, setQuestions] = React.useState<Question[] | null>(null);
   const [index, setIndex] = React.useState(0);
   const [picked, setPicked] = React.useState<number | null>(null);
@@ -37,14 +50,21 @@ export function GuideQuiz({ slug, categories }: { slug: string; categories?: Cat
       const pool = STARTER_QUESTIONS.filter(
         (q) => q.scope === "learners" && (!categories || categories.includes(q.categoryId)),
       );
+      const onTopic = (q: Question) =>
+        !signFamily || Boolean(q.image?.startsWith(`/signs/${signFamily}/`));
+      const picked = [
+        ...shuffle(pool.filter(onTopic)),
+        ...shuffle(pool.filter((q) => !onTopic(q))),
+      ].slice(0, QUIZ_LENGTH);
       // Sampled after mount, never during render, so the static page and the
-      // hydrated one agree.
-      setQuestions(shuffle(pool).slice(0, QUIZ_LENGTH));
+      // hydrated one agree. Options are shuffled too: a generated sign question
+      // always lists its answer first.
+      setQuestions(picked.map(withShuffledOptions));
     });
     return () => {
       live = false;
     };
-    // categories is a literal per guide page; re-sampling on identity would
+    // categories and signFamily are literals per guide page; re-sampling on identity would
     // reshuffle mid-quiz for nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

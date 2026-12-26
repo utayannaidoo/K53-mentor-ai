@@ -308,6 +308,17 @@
     "h": 439
   },
   {
+    "id": "regulatory-020-04-disc",
+    "category": "regulatory",
+    "subcategory": "Prohibition Signs",
+    "autoName": "Speed limit",
+    "meaning": "Speed limit in km/h.",
+    "image": "/signs/regulatory/regulatory-020-04-disc.png",
+    "page": 20,
+    "w": 264,
+    "h": 264
+  },
+  {
     "id": "regulatory-011-01",
     "category": "regulatory",
     "subcategory": "Prohibition Signs",

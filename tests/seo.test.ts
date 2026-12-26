@@ -4,6 +4,7 @@ import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { GUIDES, RELATED_GUIDES } from "@/app/guides/guides";
+import nextConfig from "../next.config.mjs";
 import { QUESTION_PAGES, questionsFor } from "@/lib/content/question-pages";
 import { SIGN_PAGES } from "@/lib/content/sign-pages";
 import {
@@ -266,6 +267,24 @@ describe("guide catalogue", () => {
     }
   });
 
+  it("a merged guide's old address goes permanently to a section that exists", async () => {
+    // Three thin guides were folded into two others. Their addresses are in
+    // Google's index and in shared links, so they may not 404 or go nowhere.
+    const redirects = ((await nextConfig.redirects?.()) ?? []).filter((r) =>
+      r.source.startsWith("/guides/"),
+    );
+    expect(redirects.length).toBeGreaterThanOrEqual(3);
+    for (const r of redirects) {
+      const from = r.source.replace("/guides/", "");
+      const [to, anchor] = r.destination.replace("/guides/", "").split("#");
+      expect(r, r.source).toMatchObject({ permanent: true });
+      expect(GUIDES.map((g) => g.slug), `${from} still has a page`).not.toContain(from);
+      expect(existsSync(path.join(ROOT, "src/app/guides", from)), from).toBe(false);
+      expect(GUIDES.map((g) => g.slug), r.destination).toContain(to);
+      if (anchor) expect(read(`src/app/guides/${to}/page.tsx`), r.destination).toContain(`id="${anchor}"`);
+    }
+  });
+
   it("each guide's Keep reading block names three other, distinct guides", () => {
     // The type checks the slugs exist; it can't stop a guide recommending
     // itself or the same guide twice.
@@ -379,8 +398,11 @@ describe("programmatic pages", () => {
       for (const [, slug] of src.matchAll(/href="\/k53-questions\/([^"/]+)"/g)) {
         expect(questionSlugs, `${guide.slug} links to missing topic ${slug}`).toContain(slug);
       }
-      for (const [, slug] of src.matchAll(/href="\/guides\/([^"/]+)"/g)) {
+      for (const [, slug, anchor] of src.matchAll(/href="\/guides\/([^"/#]+)(?:#([^"]+))?"/g)) {
         expect(GUIDES.map((g) => g.slug), `${guide.slug} links to missing guide ${slug}`).toContain(slug);
+        if (!anchor) continue;
+        const target = read(`src/app/guides/${slug}/page.tsx`);
+        expect(target, `${guide.slug} links to missing section ${slug}#${anchor}`).toContain(`id="${anchor}"`);
       }
     }
   });

@@ -117,9 +117,13 @@ const STARTER_FLASHCARDS_BY_CATEGORY = {
  *
  * Prefers distinct subjects so a 28-question signs drill drawn from these 60
  * isn't the same handful of road signs asked four ways.
+ *
+ * Items already in the pack (`keep`) go first, so adding a question to the bank
+ * does not swap out the rest. The public /k53-questions pages are built from
+ * this pack: one new sign used to replace 85% of what they said.
  */
-function pickStarter(items, categoryId, n, rand) {
-  const pool = seededShuffle(
+function pickStarter(items, categoryId, n, rand, keep) {
+  const shuffled = seededShuffle(
     items
       // Learner's scope only. The starter pack is the free learner's whole
       // world — diagnostic, mini mock and section drill all draw from it — so
@@ -131,6 +135,10 @@ function pickStarter(items, categoryId, n, rand) {
       .sort((a, b) => (a.id < b.id ? -1 : 1)),
     rand,
   );
+  const pool = [
+    ...shuffled.filter((i) => keep.has(i.id)).sort((a, b) => keep.get(a.id) - keep.get(b.id)),
+    ...shuffled.filter((i) => !keep.has(i.id)),
+  ];
   const picked = [];
   const spare = [];
   const seen = new Set();
@@ -152,11 +160,12 @@ function pickStarter(items, categoryId, n, rand) {
 const j = JSON.stringify;
 
 try {
-  const [{ QUESTIONS }, { FLASHCARDS }, { SCENARIOS }, { DRIVER_MODULES }] = await Promise.all([
+  const [{ QUESTIONS }, { FLASHCARDS }, { SCENARIOS }, { DRIVER_MODULES }, starterNow] = await Promise.all([
     server.ssrLoadModule("/src/lib/content/questions.ts"),
     server.ssrLoadModule("/src/lib/content/flashcards.ts"),
     server.ssrLoadModule("/src/lib/content/scenarios.ts"),
     server.ssrLoadModule("/src/lib/content/driver-modules.ts"),
+    server.ssrLoadModule("/src/lib/content/starter.ts"),
   ]);
 
   // Fingerprint the bank itself (not the generated output) so the version moves
@@ -274,11 +283,14 @@ export const CONTENT_VERSION = ${j(contentVersion)};
 
   // ── The bundled starter pack ───────────────────────────────────────────────
   const rand = mulberry32(0x4b3533); // "K53" — fixed, so builds are reproducible
+  const positions = (items) => new Map(items.map((i, at) => [i.id, at]));
+  const keepQuestions = positions(starterNow.STARTER_QUESTIONS);
+  const keepFlashcards = positions(starterNow.STARTER_FLASHCARDS);
   const starterQuestions = Object.entries(STARTER_QUESTIONS_BY_CATEGORY).flatMap(([cat, n]) =>
-    pickStarter(QUESTIONS, cat, n, rand),
+    pickStarter(QUESTIONS, cat, n, rand, keepQuestions),
   );
   const starterFlashcards = Object.entries(STARTER_FLASHCARDS_BY_CATEGORY).flatMap(([cat, n]) =>
-    pickStarter(FLASHCARDS, cat, n, rand),
+    pickStarter(FLASHCARDS, cat, n, rand, keepFlashcards),
   );
 
   for (const [cat, n] of Object.entries(STARTER_QUESTIONS_BY_CATEGORY)) {

@@ -5,7 +5,7 @@ import { LegalPage } from "@/components/landing/legal-page";
 export const metadata: Metadata = {
   title: "How the K53 learner's licence test works (South Africa)",
   description:
-    "The SA learner's licence from start to finish: which code to apply for and from what age, the documents and form LL1, booking at the DLTC, the eye test, test day, and the rules once you hold the licence.",
+    "The SA learner's licence from start to finish: which code to apply for and from what age, the documents and form LL1, booking at the DLTC, the eye test, test day, what to do if you fail, and the rules once you pass.",
 };
 
 export default function GuidePage() {
@@ -35,6 +35,11 @@ export default function GuidePage() {
           question: "Do I need proof of address for the learner's licence?",
           answer:
             "The government's service page asks for proof of residential address, such as a utility bill. If the bill isn't in your name, bring an affidavit from the account holder with the bill attached. If you live in an informal settlement, a letter from your ward councillor with an official date stamp is accepted.",
+        },
+        {
+          question: "What happens if you fail the learner's licence test?",
+          answer:
+            "You rebook at a testing centre, pay the retest fee it sets and write again. Neither the regulations nor the government's service page sets a waiting period, so the next open date decides how soon that is.",
         },
       ]}
     >
@@ -198,16 +203,33 @@ export default function GuidePage() {
           covers what changes there.
         </p>
       </section>
-      <section>
+      <section id="if-you-dont-pass" className="scroll-mt-24">
         <h2>If you don't pass</h2>
         <p>
           Neither the regulations nor the government's service page sets a waiting period before
-          you can write again: you rebook at a DLTC and pay the retest fee, which your centre
-          sets. Before you do, look at
-          which section let you down, because that is where your study time should go. Our guide
-          on <Link href="/guides/failed-learners-test">failing the learner's test</Link> covers
-          rebooking and turning a near miss into a pass.
+          you can write again. You rebook at a DLTC and pay the retest fee, which your centre
+          sets, so the next open date usually decides how soon you're back. You also haven't used
+          up any of the 24 months: a learner's licence is only issued once you pass.
         </p>
+        <p>
+          Before you rebook, ask the centre how you did in each section, and plan from that:
+        </p>
+        <ul>
+          <li>
+            <strong>Start with the section you failed.</strong> You need 6 of 8 on controls, 23 of
+            28 on signs and 22 of 28 on rules, so an extra mark or two in the right section can
+            be the whole difference.
+          </li>
+          <li>
+            <strong>Keep the other two warm.</strong> You need all three pass marks on the day,
+            and a section you stop practising slips.
+          </li>
+          <li>
+            <strong>Prove it on a full paper first.</strong> Sit a{" "}
+            <Link href="/guides/k53-pass-mark-and-test-format#mock-test">timed mock test</Link>{" "}
+            and mark each section separately before you pay for another date.
+          </li>
+        </ul>
       </section>
       <section>
         <h2>How to prepare (the honest version)</h2>
@@ -220,9 +242,12 @@ export default function GuidePage() {
         </p>
         <p>
           The ten-question <Link href="/free-quiz">free K53 practice test</Link> is a quick way
-          to see which section needs the most work, and our{" "}
-          <Link href="/guides/k53-mock-test">mock test guide</Link> explains how to rehearse a
-          full, timed paper before the real one.
+          to see which section needs the most work. After that, rehearse a full, timed paper: here
+          is{" "}
+          <Link href="/guides/k53-pass-mark-and-test-format#mock-test">
+            how to sit a mock test that means something
+          </Link>
+          .
         </p>
       </section>
     </LegalPage>

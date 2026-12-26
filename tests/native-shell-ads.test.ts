@@ -82,3 +82,28 @@ describe("AdUnit and the store app", () => {
     expect(container.querySelector('[aria-label="Advertisement"]')).toBeNull();
   });
 });
+
+/**
+ * An ad request can be blocked, or go unanswered while the AdSense account waits
+ * for approval, and then Google never writes data-ad-status. The slot used to
+ * show its label and a bordered box from the start, which would leave two empty
+ * "Advertisement" boxes on every guide. jsdom loads no stylesheet, so this pins the
+ * classes that keep an unfilled slot bare.
+ */
+describe("AdUnit before Google fills it", () => {
+  it("shows no label, frame or held space until the ad is marked filled", async () => {
+    setUserAgent(BROWSER_UA);
+    const container = await hydrateAd();
+    const slot = container.querySelector('[aria-label="Advertisement"]')!;
+    const [label, frame] = Array.from(slot.children);
+
+    expect(label.className.split(" ")).toContain("hidden");
+    expect(label.className).toContain("group-has-[ins[data-ad-status=filled]]/ad:flex");
+    expect(frame.className.split(" ")).not.toContain("border");
+    expect(frame.className).not.toMatch(/(^|\s)(sm:)?min-h-/);
+    // The variants above are named after this group.
+    expect(slot.className.split(" ")).toContain("group/ad");
+    // AdSense measures the slot's width, so waiting may not mean display:none.
+    expect(slot.className.split(" ")).not.toContain("hidden");
+  });
+});

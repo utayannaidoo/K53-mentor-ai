@@ -117,8 +117,10 @@ export default function FreeQuizPage() {
             </p>
             <p>
               When single questions feel easy, sit a full-length paper under test conditions.{" "}
-              <Link href="/guides/k53-mock-test">How to practise with a K53 mock test</Link> explains what a
-              mock result does and does not tell you, and{" "}
+              <Link href="/guides/k53-pass-mark-and-test-format#mock-test">
+                How to sit a K53 mock test
+              </Link>{" "}
+              explains what a mock result does and does not tell you, and{" "}
               <Link href="/guides/how-the-k53-learners-test-works">
                 how the learner&apos;s test works
               </Link>{" "}
