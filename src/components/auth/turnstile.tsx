@@ -104,7 +104,12 @@ export interface TurnstileController {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function useTurnstile(): TurnstileController {
+/**
+ * `active` is false while the form holding the challenge is not on the page
+ * yet (signup keeps its email form behind a button). The widget needs its
+ * container to render into, so it waits for the form rather than giving up.
+ */
+export function useTurnstile(active = true): TurnstileController {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const widgetId = React.useRef<string | undefined>(undefined);
   const [token, setToken] = React.useState<string | null>(null);
@@ -112,7 +117,7 @@ export function useTurnstile(): TurnstileController {
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
-    if (!CAPTCHA_ENABLED) return;
+    if (!CAPTCHA_ENABLED || !active) return;
     let cancelled = false;
     loadTurnstile()
       .then((api) => {
@@ -144,7 +149,7 @@ export function useTurnstile(): TurnstileController {
         widgetId.current = undefined;
       }
     };
-  }, []);
+  }, [active]);
 
   const reset = React.useCallback(() => {
     setToken(null);

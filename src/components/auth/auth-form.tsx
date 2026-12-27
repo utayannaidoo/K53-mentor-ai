@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,8 @@ import { buildAuthCaptchaOptions, shouldBlockSubmit } from "@/lib/auth/captcha";
 import { SITE_DOMAIN } from "@/lib/constants";
 import { offersGoogleSignIn } from "@/lib/native/shell";
 import { useNativeShell } from "@/hooks/use-native-shell";
+import { useGuestSetup } from "@/hooks/use-guest-setup";
+import { describeSetup } from "@/lib/onboarding/saved-setup";
 
 // AuthForm brings its own provider. The auth pages live in the (auth) route
 // group, whose layout deliberately mounts nothing (that is the point — see
@@ -50,6 +52,16 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
   // browser (docs/mobile/plan.md).
   const shell = useNativeShell();
   const showGoogle = isSupabaseConfigured && offersGoogleSignIn(shell);
+  // Signup opens with two buttons, not a form: Google, or email behind a tap.
+  // Nearly everyone who left this page did so without touching a field, and
+  // three empty inputs plus four password rules were most of what they saw.
+  // Login keeps its form open, and so does anywhere Google can't be offered.
+  const [emailOpen, setEmailOpen] = React.useState(false);
+  const showForm = mode === "login" || !showGoogle || emailOpen;
+  const nameRef = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (emailOpen) nameRef.current?.focus();
+  }, [emailOpen]);
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -97,7 +109,7 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
   // operator enables Turnstile (site key here + secret in their dashboard);
   // we only render the widget and relay its token. No-op without a key —
   // renders nothing, never blocks, demo mode never sees it.
-  const captcha = useTurnstile();
+  const captcha = useTurnstile(showForm);
 
   // Landing pricing buttons arrive as /signup?plan=…&cycle=…. Carry that choice
   // through auth so the user lands straight in that plan's checkout; the billing
@@ -132,6 +144,12 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
   // Preserve the plan choice when switching between the login / signup links.
   const [linkQuery, setLinkQuery] = React.useState("");
   React.useEffect(() => setLinkQuery(window.location.search), []);
+
+  // What they just told onboarding. Not shown to someone arriving from a
+  // pricing button: their next step is a checkout, not a first question.
+  const guestSetup = useGuestSetup();
+  const buying = new URLSearchParams(linkQuery).has("plan");
+  const setup = mode === "signup" && !buying && guestSetup ? describeSetup(guestSetup) : null;
 
   // /auth/callback redirects here with a reason when a confirmation or reset
   // link can't be completed. Silence without explanation reads as "email
@@ -481,13 +499,34 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
         </p>
       )}
       <h1 className="font-display text-2xl font-semibold tracking-tight">
-        {mode === "signup" ? "Create your free account" : "Welcome back"}
+        {setup
+          ? "Last step: save your plan"
+          : mode === "signup"
+            ? "Create your free account"
+            : "Welcome back"}
       </h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        {mode === "signup"
-          ? "Save your study plan and progress."
-          : "Log in to pick up where you left off."}
+        {setup
+          ? "Create a free account and start studying. No card needed."
+          : mode === "signup"
+            ? "Save your study plan and progress."
+            : "Log in to pick up where you left off."}
       </p>
+
+      {setup && (
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5 text-sm">
+          <div className="min-w-0">
+            <p className="font-medium">{setup.choice}</p>
+            <p className="mt-0.5 text-muted-foreground">{setup.start}</p>
+          </div>
+          <Link
+            href="/onboarding"
+            className="-my-2 -mr-1 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-medium text-primary hover:underline"
+          >
+            Change
+          </Link>
+        </div>
+      )}
 
       {/* Google OAuth first — production only (needs the Supabase Google
           provider enabled). One tap beats a four-field form on a phone, and it
@@ -495,7 +534,13 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
           route lands the session and forwards on. */}
       {showGoogle && (
         <>
-          <Button type="button" variant="outline" size="lg" className="mt-7 w-full gap-2.5" onClick={continueWithGoogle}>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className={cn("w-full gap-2.5", setup ? "mt-5" : "mt-7")}
+            onClick={continueWithGoogle}
+          >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.1h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.02.15 3.5 2.7.24.03c2.2-2.1 3.5-5.1 3.5-8.6z" />
               <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2a7.2 7.2 0 0 1-6.8-5l-.14.01-3.7 2.8-.05.13A12 12 0 0 0 12 24z" />
@@ -504,114 +549,136 @@ function AuthFormInner({ mode }: { mode: "login" | "signup" }) {
             </svg>
             Continue with Google
           </Button>
-          <div className="mt-5 flex items-center gap-3 text-2xs uppercase tracking-wide text-muted-foreground">
-            <span className="h-px flex-1 bg-border" /> or use email <span className="h-px flex-1 bg-border" />
-          </div>
+          {showForm ? (
+            <div className="mt-5 flex items-center gap-3 text-2xs uppercase tracking-wide text-muted-foreground">
+              <span className="h-px flex-1 bg-border" /> or use email <span className="h-px flex-1 bg-border" />
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="mt-3 w-full gap-2.5"
+              onClick={() => setEmailOpen(true)}
+            >
+              <Mail />
+              Continue with email
+            </Button>
+          )}
         </>
       )}
 
-      <form onSubmit={handleSubmit} className={cn(showGoogle ? "mt-5" : "mt-7", "space-y-4")}>
-        {mode === "signup" && (
+      {/* A failed Google hand-off has no form to report into yet. */}
+      {!showForm && error && (
+        <p ref={alertRef} role="alert" className="mt-4 text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      {showForm && (
+        <form onSubmit={handleSubmit} className={cn(showGoogle ? "mt-5" : "mt-7", "space-y-4")}>
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="name">Full name</Label>
+              <Input ref={nameRef} id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Thando Mokoena" autoComplete="name" />
+            </div>
+          )}
           <div className="space-y-1.5">
-            <Label htmlFor="name">Full name</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Thando Mokoena" autoComplete="name" />
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" autoComplete="email" />
           </div>
-        )}
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" autoComplete="email" />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            {mode === "login" && (
-              // Negative-margin padding: the label row's height stays put, but
-              // a bare text-xs link was a ~16px tap target in the one place
-              // locked-out users tap most.
-              <Link
-                href="/reset-password"
-                className="-my-2 inline-flex items-center rounded-md px-2 py-2 text-xs text-primary hover:underline"
-              >
-                Forgot?
-              </Link>
-            )}
-          </div>
-          <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode === "signup" ? "new-password" : "current-password"} />
-          {enforcePassword && <PasswordRequirements password={password} className="pt-1" />}
-        </div>
-
-        {/* Turnstile challenge (both modes) — renders nothing without a site key. */}
-        <TurnstileChallenge controller={captcha} />
-
-        {/* role="alert" so screen readers actually announce the failure — this
-            was silent text before, and it's the only feedback on a bad login. */}
-        {error && (
-          <p ref={alertRef} role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
-
-        {unconfirmed && (
-          <div ref={noticeRef} className="rounded-xl border border-warning/30 bg-warning/[0.06] p-3 text-sm leading-relaxed">
-            {resent ? (
-              <>
-                New confirmation link sent to{" "}
-                <span className="font-medium">{email}</span>. Open it, then log in here.
-              </>
-            ) : (
-              <>
-                <p>This email still needs confirming — check your inbox (and spam) for the link.</p>
-                <button
-                  type="button"
-                  onClick={resendConfirmation}
-                  className="-mx-2 -my-1 mt-1.5 inline-flex items-center rounded-md px-2 py-2 font-medium text-primary hover:underline"
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              {mode === "login" && (
+                // Negative-margin padding: the label row's height stays put, but
+                // a bare text-xs link was a ~16px tap target in the one place
+                // locked-out users tap most.
+                <Link
+                  href="/reset-password"
+                  className="-my-2 inline-flex items-center rounded-md px-2 py-2 text-xs text-primary hover:underline"
                 >
-                  Send it again
-                </button>
-              </>
-            )}
+                  Forgot?
+                </Link>
+              )}
+            </div>
+            <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+            {enforcePassword && <PasswordRequirements password={password} className="pt-1" />}
           </div>
-        )}
 
-        {/* An existing account is a routing problem, not a dead end: the fix
-            is one tap away, carrying whatever plan choice brought them here. */}
-        {duplicate && (
-          <div ref={noticeRef} className="rounded-xl border border-warning/30 bg-warning/[0.06] p-3 text-sm leading-relaxed">
-            You already have an account with this email —{" "}
-            <Link href={`/login${linkQuery}`} className="font-medium text-primary hover:underline">
-              log in instead
-            </Link>{" "}
-            (there&apos;s a “Forgot?” link there if the password has slipped your mind).
-          </div>
-        )}
+          {/* Turnstile challenge (both modes) — renders nothing without a site key. */}
+          <TurnstileChallenge controller={captcha} />
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          loading={loading}
-          loadingText={mode === "signup" ? "Creating account…" : "Logging in…"}
-        >
-          {mode === "signup" ? "Create account" : "Log in"}
-          <ArrowRight />
-        </Button>
+          {/* role="alert" so screen readers actually announce the failure — this
+              was silent text before, and it's the only feedback on a bad login. */}
+          {error && (
+            <p ref={alertRef} role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
 
-        {/* POPIA: consent belongs at the point of collection, not buried in a
-            footer. Shown on signup only — the account already exists at login. */}
-        {mode === "signup" && (
-          <p className="text-center text-xs leading-relaxed text-muted-foreground">
-            By creating an account you agree to our{" "}
-            <Link href="/terms" className="text-primary hover:underline">
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="text-primary hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-        )}
-      </form>
+          {unconfirmed && (
+            <div ref={noticeRef} className="rounded-xl border border-warning/30 bg-warning/[0.06] p-3 text-sm leading-relaxed">
+              {resent ? (
+                <>
+                  New confirmation link sent to{" "}
+                  <span className="font-medium">{email}</span>. Open it, then log in here.
+                </>
+              ) : (
+                <>
+                  <p>This email still needs confirming — check your inbox (and spam) for the link.</p>
+                  <button
+                    type="button"
+                    onClick={resendConfirmation}
+                    className="-mx-2 -my-1 mt-1.5 inline-flex items-center rounded-md px-2 py-2 font-medium text-primary hover:underline"
+                  >
+                    Send it again
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* An existing account is a routing problem, not a dead end: the fix
+              is one tap away, carrying whatever plan choice brought them here. */}
+          {duplicate && (
+            <div ref={noticeRef} className="rounded-xl border border-warning/30 bg-warning/[0.06] p-3 text-sm leading-relaxed">
+              You already have an account with this email —{" "}
+              <Link href={`/login${linkQuery}`} className="font-medium text-primary hover:underline">
+                log in instead
+              </Link>{" "}
+              (there&apos;s a “Forgot?” link there if the password has slipped your mind).
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={loading}
+            loadingText={mode === "signup" ? "Creating account…" : "Logging in…"}
+          >
+            {mode === "signup" ? "Create account" : "Log in"}
+            <ArrowRight />
+          </Button>
+        </form>
+      )}
+
+      {/* POPIA: consent belongs at the point of collection, not buried in a
+          footer. Shown on signup only — the account already exists at login. */}
+      {mode === "signup" && (
+        <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+          By creating an account you agree to our{" "}
+          <Link href="/terms" className="text-primary underline underline-offset-2">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-primary underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      )}
 
       {/* Guest access is a demo-only convenience — in production every user
           signs up, so tier and usage always have a real account behind them. */}
