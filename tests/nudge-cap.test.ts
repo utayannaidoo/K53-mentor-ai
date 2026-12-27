@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/notify/suppression", () => ({ isSuppressed: vi.fn(async () => false) }));
 
-import { COOLDOWN_HOURS, DORMANT_STOP_DAYS, pickNudge } from "@/lib/notify/nudge";
+import { COOLDOWN_HOURS, DORMANT_STOP_DAYS, daysAway, pickNudge } from "@/lib/notify/nudge";
 import { isUndeliverableAddress, sendEmail } from "@/lib/notify/email";
-import type { NotificationType } from "@/lib/notify/templates";
+import { buildEmail, type NotificationType } from "@/lib/notify/templates";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -84,6 +84,88 @@ describe("a learner who stops coming back", () => {
         });
       }
     }
+  });
+});
+
+describe("daysAway", () => {
+  const now = new Date("2026-12-26T16:28:00Z");
+  const base = { today: "2026-12-26", now };
+
+  it("counts from the last study day, however recently the app was open", () => {
+    expect(
+      daysAway({ ...base, lastStudy: "2026-12-16", lastActiveAt: "2026-12-26T16:00:00Z" }),
+    ).toBe(10);
+  });
+
+  it("counts today and a clock running ahead as not away", () => {
+    for (const lastStudy of ["2026-12-26", "2026-12-27"]) {
+      expect(daysAway({ ...base, lastStudy, lastActiveAt: "2026-12-01T00:00:00Z" })).toBe(0);
+    }
+  });
+
+  it("falls back to the last visit for someone who has never studied", () => {
+    const visit = { ...base, lastActiveAt: "2026-12-22T10:00:00Z" };
+    expect(daysAway({ ...visit, lastStudy: null })).toBe(4);
+    expect(daysAway({ ...visit, lastStudy: "not a date" })).toBe(4);
+  });
+});
+
+describe("a learner who stops studying while a browser tab keeps reloading the app", () => {
+  it("gets the away emails on time, and one flashcard reminder rather than one every three days", () => {
+    // Studied on 16 December; the tab signs them in again every day after.
+    const sent: string[] = [];
+    const ledger = new Map<NotificationType, number>();
+    for (let day = 1; day <= 60; day++) {
+      const now = new Date(Date.UTC(2026, 11, 16 + day, 16, 28));
+      const key = (d: Date) => new Date(d.getTime() + 2 * HOUR).toISOString().slice(0, 10);
+      const today = key(now);
+      const type = pickNudge({
+        inactiveDays: daysAway({
+          lastStudy: "2026-12-16",
+          lastActiveAt: new Date(now.getTime() - 5 * HOUR).toISOString(),
+          today,
+          now,
+        }),
+        lastStudy: "2026-12-16",
+        streak: 1,
+        dueNow: true,
+        today,
+        yesterday: key(new Date(now.getTime() - DAY)),
+      });
+      if (!type) continue;
+      const at = ledger.get(type);
+      if (at != null && now.getTime() - at < COOLDOWN_HOURS[type] * HOUR) continue;
+      ledger.set(type, now.getTime() + 30_000);
+      sent.push(`${day}:${type}`);
+    }
+    expect(sent).toEqual([
+      "1:due_review",
+      "3:dormant_3d",
+      "7:dormant_7d",
+      "14:dormant_7d",
+      "21:dormant_7d",
+    ]);
+  });
+});
+
+describe("the flashcard reminder's wording", () => {
+  const mail = (dueCards: number) =>
+    buildEmail("due_review", { firstName: "Thando", streak: 1, longest: 1, dueCards });
+
+  it("speaks of one card in the singular", () => {
+    const { subject, html, text } = mail(1);
+    expect(subject).toBe("1 flashcard is ready for review");
+    expect(html).toContain("1 flashcard is ready for review");
+    expect(html).toContain("this one is due right when you'd start forgetting it");
+    expect(html).toContain("locks it in");
+    expect(text).toContain("1 flashcard is due for review");
+  });
+
+  it("and of several in the plural", () => {
+    const { subject, html } = mail(8);
+    expect(subject).toBe("8 flashcards are ready for review");
+    expect(html).toContain("these are due right when you'd start forgetting them");
+    expect(mail(0).subject).toBe("Your reviews are ready");
   });
 });
 

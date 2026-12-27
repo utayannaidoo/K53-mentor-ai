@@ -720,15 +720,19 @@ function buildNudge(type: NotificationType, input: TemplateInput): EmailContent 
     }
     case "due_review": {
       const count = dueCards > 0 ? `${dueCards} ${pluralize(dueCards, "flashcard")}` : "Your flashcards";
-      const subject = dueCards > 0 ? `${count} are ready for review` : "Your reviews are ready";
+      const one = dueCards === 1;
+      const verb = one ? "is" : "are";
+      const subject = dueCards > 0 ? `${count} ${verb} ready for review` : "Your reviews are ready";
       const text =
-        `Hi ${name} — ${count.toLowerCase()} ${dueCards === 1 ? "is" : "are"} due for review. ` +
+        `Hi ${name} — ${count.toLowerCase()} ${verb} due for review. ` +
         `Spaced repetition works because you show up right about now — a few minutes keeps what you've learned from fading.\n\n` +
         `Review now: ${SITE_URL}/study/flashcards`;
       const html = wrap(
-        h(`${count} ${dueCards === 1 ? "is" : "are"} ready for review`) +
-          p(`Hi ${name} — the timing isn't random: these are due right when you'd start forgetting them.`) +
-          p(`A few minutes now locks them in for much longer.`),
+        h(`${count} ${verb} ready for review`) +
+          p(
+            `Hi ${name} — the timing isn't random: ${one ? "this one is" : "these are"} due right when you'd start forgetting ${one ? "it" : "them"}.`,
+          ) +
+          p(`A few minutes now locks ${one ? "it" : "them"} in for much longer.`),
         "Review now",
         "/study/flashcards",
         "reminders",

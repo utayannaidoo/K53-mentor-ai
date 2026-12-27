@@ -7,7 +7,7 @@ import {
   buildSubscriptionEndingEmail,
   type NotificationType,
 } from "@/lib/notify/templates";
-import { COOLDOWN_HOURS, pickNudge } from "@/lib/notify/nudge";
+import { COOLDOWN_HOURS, daysAway, daysBetween, pickNudge } from "@/lib/notify/nudge";
 import { PLAN_MAP } from "@/lib/billing/plans";
 import { reminderOptOutUrl } from "@/lib/notify/reminder-optout";
 import { buildPlanFollowupEmail } from "@/lib/notify/templates";
@@ -27,7 +27,8 @@ export const maxDuration = 60;
  * Sends at most ONE study nudge per user per run, chosen by `pickNudge`
  * (src/lib/notify/nudge.ts): a streak at risk, a 3-day check-in, three weekly
  * "ready when you are" emails, or due flashcards — and nothing once someone
- * has been away DORMANT_STOP_DAYS.
+ * has been away DORMANT_STOP_DAYS. "Away" means not studying (`daysAway`), not
+ * whether the app was open.
  *
  * Dedup windows (per type) stop repeat nagging; the notifications table is the
  * send ledger. Rows are only written after a successful send, so an
@@ -46,15 +47,6 @@ interface ProfileRow {
   last_active_at: string | null;
   email_notifications: boolean | null;
   test_date: string | null;
-}
-
-/** Whole days from one SAST date key (YYYY-MM-DD) to another; null if unparseable. */
-function daysBetween(fromKey: string, toKey: string | null): number | null {
-  if (!toKey) return null;
-  const from = Date.parse(`${fromKey}T00:00:00Z`);
-  const to = Date.parse(`${toKey.slice(0, 10)}T00:00:00Z`);
-  if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
-  return Math.round((to - from) / 86_400_000);
 }
 
 interface StreakRow {
@@ -150,9 +142,12 @@ export async function GET(req: Request) {
       const streak = streakByUser.get(profile.id);
       const current = streak?.current ?? 0;
       const lastStudy = streak?.last_study_date ?? null;
-      const inactiveDays = Math.floor(
-        (now.getTime() - new Date(profile.last_active_at).getTime()) / 86_400_000,
-      );
+      const inactiveDays = daysAway({
+        lastStudy,
+        lastActiveAt: profile.last_active_at,
+        today,
+        now,
+      });
       const dueNow = Boolean(streak?.next_due_at && new Date(streak.next_due_at) <= now);
 
       const type = pickNudge({ inactiveDays, lastStudy, streak: current, dueNow, today, yesterday });
